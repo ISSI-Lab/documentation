@@ -80,6 +80,7 @@ interface LatexDocumentEditorProps {
   currentUser?: any;
   onBack: () => void;
   onOpenVersions?: (docId: string) => void;
+  onOpenMoveWorkspace?: (doc: Document) => void;
   showToast?: (message: string, type?: 'success' | 'error') => void;
 }
 
@@ -89,6 +90,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
   currentUser,
   onBack,
   onOpenVersions,
+  onOpenMoveWorkspace,
   showToast,
 }) => {
   const documentId = initialDoc.id;
@@ -1175,6 +1177,19 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
             <Archive className="w-3.5 h-3.5 mr-1" />
             <span className="hidden sm:inline">ZIP</span>
           </a>
+
+          {onOpenMoveWorkspace && (
+            <button
+              type="button"
+              onClick={() => onOpenMoveWorkspace(initialDoc)}
+              data-testid="latex-share-workspace-btn"
+              className="flex items-center text-xs font-semibold px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 transition-colors cursor-pointer"
+              title="Move or copy this LaTeX project to a shared workspace"
+            >
+              <FolderInputIcon className="w-3.5 h-3.5 mr-1" />
+              <span className="hidden md:inline">Share / Workspace</span>
+            </button>
+          )}
 
           {/* View Mode Toggle */}
           <div className="flex border border-slate-300 bg-white">

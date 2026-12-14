@@ -11,6 +11,9 @@ This project provides a multi-service web platform for structured technical docu
 
 ## 2. Core Capabilities
 - **Template-Driven Markdown Authoring**: Interactive element builders producing standard GitHub-Flavored Markdown.
+- **Native MS Word (`.docx`) Authoring & Editing**: Paginated WYSIWYG Word Ribbon editor (`WordDocumentEditor.tsx`) with tables, typography, page setup, and round-trip OOXML `.docx` import/export.
+- **Multi-Format Personal Workspace Uploads & Editing**: Drag-and-drop upload of **PDF** (`.pdf`), **MS Word** (`.docx`), **LaTeX** (`.tex` / multi-file `.zip`), and **Markdown** (`.md`) documents into private `{username}_workspace` with in-tool editing (`PdfDocumentEditor.tsx`, `WordDocumentEditor.tsx`, `LatexDocumentEditor.tsx`, `MarkdownFileEditor.tsx`).
+- **Personal-to-Shared Workspace Promotion**: Seamless **Move** or **Copy** of any personal or uploaded document into shared organization/project workspaces with optimistic revision concurrency (`rev`) and version checkpoints.
 - **User Authentication & Profiles**: JWT-based session security, password encryption, and user settings.
 - **Democratic Organization Collaboration**: Any user can create organizations and manage members with hierarchical roles (`Owner`, `Manager`, `Member`).
 - **Organization Teams & Granular Project Assignments**: Create functional sub-teams within organizations, staff projects with specific teams independently, and create/apply reusable "Team Assignment Sets" across the organization.

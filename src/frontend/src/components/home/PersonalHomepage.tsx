@@ -18,6 +18,7 @@ import {
   User as UserIcon,
   Lock,
   Trash2,
+  FileUp,
 } from 'lucide-react';
 import { Document, LatexTemplate, Organization, Project, Team, Template, User } from '../../types';
 
@@ -41,6 +42,8 @@ interface PersonalHomepageProps {
   onOpenCreateProject: (organizationId: string) => void;
   onOpenNewDocModal: (organizationId?: string | null, projectId?: string | null, templateId?: string | null) => void;
   onOpenNewLatexDocModal?: (templateId?: string | null) => void;
+  onOpenNewWordDocModal?: () => void;
+  onOpenUploadModal?: () => void;
   onViewDocument: (docId: string) => void;
   onEditDocument?: (docId: string) => void;
   onSelectOrganization?: (organizationId: string) => void;
@@ -69,7 +72,10 @@ export const PersonalHomepage: React.FC<PersonalHomepageProps> = ({
   onOpenCreateProject,
   onOpenNewDocModal,
   onOpenNewLatexDocModal,
+  onOpenNewWordDocModal,
+  onOpenUploadModal,
   onViewDocument,
+  onEditDocument,
   onSelectOrganization,
   onSelectTeam,
   onDeleteProject,
@@ -183,6 +189,26 @@ export const PersonalHomepage: React.FC<PersonalHomepageProps> = ({
               <KeyRound className="w-4 h-4 text-blue-200" />
               <span>Join Organization</span>
             </button>
+            {onOpenUploadModal && (
+              <button
+                onClick={onOpenUploadModal}
+                data-testid="home-upload-doc-btn"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
+              >
+                <FileUp className="w-4 h-4" />
+                <span>Upload File</span>
+              </button>
+            )}
+            {onOpenNewWordDocModal && (
+              <button
+                onClick={onOpenNewWordDocModal}
+                data-testid="home-new-word-btn"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
+              >
+                <FileText className="w-4 h-4" />
+                <span>New Word Doc</span>
+              </button>
+            )}
             <button
               onClick={() => onOpenNewDocModal()}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
@@ -583,14 +609,38 @@ export const PersonalHomepage: React.FC<PersonalHomepageProps> = ({
                 {recentDocuments.map((doc) => (
                   <div
                     key={doc.id}
-                    onClick={() => onViewDocument(doc.id)}
+                    onClick={() => {
+                      if (
+                        (doc.format === 'docx' ||
+                          doc.format === 'pdf' ||
+                          doc.format === 'markdown_file' ||
+                          doc.format === 'latex') &&
+                        onEditDocument
+                      ) {
+                        onEditDocument(doc.id);
+                      } else {
+                        onViewDocument(doc.id);
+                      }
+                    }}
                     className="cursor-pointer p-3 rounded-xl border border-slate-100 hover:border-slate-300 hover:bg-slate-50/80 transition-all"
                   >
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center justify-between mb-1 gap-2">
                       <span className="text-xs font-bold text-slate-800 line-clamp-1 hover:text-blue-600">
                         {doc.title}
                       </span>
-                      {doc.format !== 'latex' ? (
+                      {doc.format === 'docx' ? (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-blue-50 text-blue-700 border-blue-200">
+                          DOCX
+                        </span>
+                      ) : doc.format === 'pdf' ? (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-rose-50 text-rose-700 border-rose-200">
+                          PDF
+                        </span>
+                      ) : doc.format === 'markdown_file' ? (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-slate-100 text-slate-800 border-slate-300">
+                          MD
+                        </span>
+                      ) : doc.format !== 'latex' ? (
                         <span
                           className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${getStatusBadge(
                             doc.status
@@ -600,7 +650,7 @@ export const PersonalHomepage: React.FC<PersonalHomepageProps> = ({
                         </span>
                       ) : doc.version_tag ? (
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">
-                          {doc.version_tag}
+                          v{doc.version_tag}
                         </span>
                       ) : null}
                     </div>

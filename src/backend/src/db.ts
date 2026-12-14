@@ -413,9 +413,69 @@ export async function initDatabase(): Promise<void> {
       await ensureColumnExists(conn, 'documents', 'is_submittable', 'BOOLEAN NOT NULL DEFAULT FALSE');
       await ensureColumnExists(conn, 'documents', 'copied_from_id', 'VARCHAR(64) NULL');
       await ensureColumnExists(conn, 'documents', 'assigned_team_id', 'VARCHAR(64) NULL');
-      await ensureColumnExists(conn, 'documents', 'format', "ENUM('markdown', 'latex') NOT NULL DEFAULT 'markdown'");
+      await ensureColumnExists(conn, 'documents', 'format', "ENUM('markdown', 'latex', 'docx', 'pdf', 'markdown_file') NOT NULL DEFAULT 'markdown'");
+      try {
+        await conn.query(`ALTER TABLE \`documents\` MODIFY COLUMN format ENUM('markdown', 'latex', 'docx', 'pdf', 'markdown_file') NOT NULL DEFAULT 'markdown'`);
+      } catch {
+        // ignore
+      }
       await ensureColumnExists(conn, 'documents', 'version_tag', 'VARCHAR(100) NULL');
       await ensureColumnExists(conn, 'documents', 'current_version_id', 'VARCHAR(64) NULL');
+      await ensureColumnExists(conn, 'documents', 'rev', 'INT NOT NULL DEFAULT 1');
+
+      // ==============================================================================
+      // Multi-Format Document Extensions: MS Word (.docx), PDF, and Version Snapshots
+      // ==============================================================================
+      await conn.query(`
+        CREATE TABLE IF NOT EXISTS word_documents (
+          id VARCHAR(64) PRIMARY KEY,
+          document_id VARCHAR(64) NOT NULL UNIQUE,
+          content_html LONGTEXT NOT NULL,
+          content_json JSON NULL,
+          docx_data LONGBLOB NULL,
+          page_setup JSON NULL,
+          original_filename VARCHAR(255) NULL,
+          file_size BIGINT NOT NULL DEFAULT 0,
+          rev INT NOT NULL DEFAULT 1,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          INDEX idx_word_doc_id (document_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+      `);
+
+      await conn.query(`
+        CREATE TABLE IF NOT EXISTS pdf_documents (
+          id VARCHAR(64) PRIMARY KEY,
+          document_id VARCHAR(64) NOT NULL UNIQUE,
+          original_pdf_data LONGBLOB NOT NULL,
+          current_pdf_data LONGBLOB NOT NULL,
+          annotations_json JSON NOT NULL,
+          page_count INT NOT NULL DEFAULT 1,
+          original_filename VARCHAR(255) NULL,
+          file_size BIGINT NOT NULL DEFAULT 0,
+          rev INT NOT NULL DEFAULT 1,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          INDEX idx_pdf_doc_id (document_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+      `);
+
+      await conn.query(`
+        CREATE TABLE IF NOT EXISTS document_versions (
+          id VARCHAR(64) PRIMARY KEY,
+          document_id VARCHAR(64) NOT NULL,
+          format ENUM('docx', 'pdf', 'markdown_file') NOT NULL,
+          version_number INT NOT NULL DEFAULT 1,
+          version_tag VARCHAR(100) NOT NULL,
+          comment TEXT NULL,
+          created_by VARCHAR(64) NULL,
+          creator_name VARCHAR(255) NULL,
+          snapshot_meta JSON NULL,
+          binary_data LONGBLOB NULL,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          INDEX idx_ver_doc_id (document_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+      `);
 
       // ==============================================================================
       // LaTeX Tooling & Multi-File Project Architecture (MySQL 8.0)

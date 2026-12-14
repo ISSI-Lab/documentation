@@ -25,6 +25,8 @@ import {
   Tag,
   Plus,
   CheckCircle2,
+  FileUp,
+  FolderInput,
 } from 'lucide-react';
 import { Document, DocumentStatus, Organization, Project, Team, Template, User } from '../../types';
 import { api } from '../../api/client';
@@ -42,6 +44,9 @@ interface DocumentListProps {
   loading: boolean;
   onOpenCreateModal: (projectId?: string | null) => void;
   onOpenCreateLatexModal?: () => void;
+  onOpenCreateWordModal?: () => void;
+  onOpenUploadModal?: () => void;
+  onOpenMoveWorkspace?: (doc: Document) => void;
   onEditDocument: (docId: string) => void;
   onViewDocument: (docId: string) => void;
   onDeleteDocument: (doc: Document) => void;
@@ -67,6 +72,9 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   loading,
   onOpenCreateModal,
   onOpenCreateLatexModal,
+  onOpenCreateWordModal,
+  onOpenUploadModal,
+  onOpenMoveWorkspace,
   onEditDocument,
   onViewDocument,
   onDeleteDocument,
@@ -430,25 +438,47 @@ export const DocumentList: React.FC<DocumentListProps> = ({
             Collaborative template-driven documentation across your personal and organization workspaces.
           </p>
         </div>
-        <div className="mt-4 sm:mt-0 flex items-center space-x-2">
+        <div className="mt-4 sm:mt-0 flex flex-wrap items-center gap-2">
+          {onOpenUploadModal && (
+            <button
+              type="button"
+              data-testid="open-upload-doc-btn"
+              onClick={onOpenUploadModal}
+              className="inline-flex items-center px-3.5 py-2 border border-emerald-700 text-xs font-semibold shadow-sm text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer"
+            >
+              <FileUp className="w-4 h-4 mr-1.5" />
+              Upload Document
+            </button>
+          )}
           {canCreateInCurrentContext ? (
             <>
               <button
                 type="button"
                 onClick={handleOpenCreateModal}
-                className="inline-flex items-center px-4 py-2 border border-blue-700 text-xs font-semibold shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer"
+                className="inline-flex items-center px-3.5 py-2 border border-blue-700 text-xs font-semibold shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4 mr-1.5" />
-                New Document
+                New Template Doc
               </button>
+              {onOpenCreateWordModal && (
+                <button
+                  type="button"
+                  data-testid="open-create-word-btn"
+                  onClick={onOpenCreateWordModal}
+                  className="inline-flex items-center px-3.5 py-2 border border-sky-700 text-xs font-semibold shadow-sm text-white bg-sky-600 hover:bg-sky-700 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 mr-1.5" />
+                  New MS Word Doc
+                </button>
+              )}
               {onOpenCreateLatexModal && (
                 <button
                   type="button"
                   onClick={onOpenCreateLatexModal}
-                  className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center px-3.5 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
                 >
                   <FileCode className="w-4 h-4 mr-1.5" />
-                  New LaTeX Document
+                  New LaTeX Doc
                 </button>
               )}
             </>
@@ -624,11 +654,15 @@ export const DocumentList: React.FC<DocumentListProps> = ({
           <FileCode className="w-3.5 h-3.5 text-indigo-500" />
           <select
             value={selectedFormat}
+            data-testid="format-filter-select"
             onChange={(e) => setSelectedFormat(e.target.value)}
             className="px-2.5 py-1.5 border border-slate-300 text-xs text-slate-700 bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-medium"
           >
             <option value="all">All Formats</option>
-            <option value="markdown">Markdown Documents</option>
+            <option value="markdown">Template Markdown</option>
+            <option value="markdown_file">Markdown Files (.md)</option>
+            <option value="docx">MS Word (.docx)</option>
+            <option value="pdf">PDF Documents (.pdf)</option>
             <option value="latex">LaTeX Projects</option>
           </select>
         </div>
@@ -759,8 +793,8 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                 {/* Left info */}
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* Status badge (Markdown documents only; LaTeX documents have no draft/status tag) */}
-                    {doc.format !== 'latex' && (
+                    {/* Status badge (Template Markdown documents only) */}
+                    {(!doc.format || doc.format === 'markdown') && (
                       <span
                         className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${getStatusBadge(
                           doc.status
@@ -786,6 +820,18 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                           <span>v{localVersionTags[doc.id] || doc.version_tag || '0'}</span>
                         </span>
                       </>
+                    ) : doc.format === 'docx' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-blue-50 text-blue-800 border-blue-300">
+                        <FileText className="w-2.5 h-2.5 text-blue-600" /> MS Word (.docx)
+                      </span>
+                    ) : doc.format === 'pdf' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-rose-50 text-rose-800 border-rose-300">
+                        <FileText className="w-2.5 h-2.5 text-rose-600" /> PDF (.pdf)
+                      </span>
+                    ) : doc.format === 'markdown_file' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-slate-800 text-white border-slate-900">
+                        <FileText className="w-2.5 h-2.5 text-slate-200" /> Markdown (.md)
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-slate-50 text-slate-700 border-slate-300">
                         <FileText className="w-2.5 h-2.5 text-slate-500" /> Markdown
@@ -904,7 +950,12 @@ export const DocumentList: React.FC<DocumentListProps> = ({
 
                   <h3
                     onClick={() => {
-                      if (doc.format === 'latex') {
+                      if (
+                        doc.format === 'latex' ||
+                        doc.format === 'docx' ||
+                        doc.format === 'pdf' ||
+                        doc.format === 'markdown_file'
+                      ) {
                         onEditDocument(doc.id);
                       } else if (activeCopyDoc) {
                         onViewDocument(activeCopyDoc.id);
@@ -936,20 +987,53 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                 </div>
 
                 {/* Right actions */}
-                <div className="flex items-center space-x-2 self-end md:self-center border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 w-full md:w-auto justify-end">
+                <div className="flex flex-wrap items-center gap-2 self-end md:self-center border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 w-full md:w-auto justify-end">
                   <button
                     onClick={() => {
                       if (doc.format === 'latex') {
                         window.open(api.getLatexZipDownloadUrl(doc.id), '_blank');
+                      } else if (doc.format === 'docx') {
+                        window.open(api.getWordDownloadUrl(doc.id), '_blank');
+                      } else if (doc.format === 'pdf') {
+                        window.open(
+                          api.getPdfRawUrl(doc.id, {
+                            source: 'current',
+                            download: true,
+                            cacheBust: doc.rev || doc.updated_at,
+                          }),
+                          '_blank'
+                        );
                       } else {
                         onExportMarkdown(doc.id);
                       }
                     }}
-                    title={doc.format === 'latex' ? 'Download Project Source ZIP' : 'Export / Download Markdown'}
+                    title={
+                      doc.format === 'latex'
+                        ? 'Download Project Source ZIP'
+                        : doc.format === 'docx'
+                        ? 'Download MS Word (.docx)'
+                        : doc.format === 'pdf'
+                        ? 'Download PDF (.pdf)'
+                        : 'Export / Download Markdown (.md)'
+                    }
                     className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-300"
                   >
                     <Download className="w-4 h-4" />
                   </button>
+
+                  {onOpenMoveWorkspace && (
+                    <button
+                      type="button"
+                      data-testid={`doc-share-workspace-btn-${doc.id}`}
+                      onClick={() => onOpenMoveWorkspace(doc)}
+                      title="Move or copy document to a Shared Workspace"
+                      className="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer border border-indigo-200"
+                    >
+                      <FolderInput className="w-3.5 h-3.5 mr-1 text-indigo-600" />
+                      Share
+                    </button>
+                  )}
+
                   {doc.format === 'latex' ? (
                     <>
                       <button
@@ -997,6 +1081,16 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                         Info
                       </button>
                     </>
+                  ) : doc.format === 'docx' || doc.format === 'pdf' || doc.format === 'markdown_file' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenInfoModal(doc)}
+                      title="Document Info — Change Title & Manage Tags"
+                      className="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer border border-slate-300"
+                    >
+                      <Info className="w-3.5 h-3.5 mr-1 text-slate-600" />
+                      Info
+                    </button>
                   ) : (
                     <button
                       onClick={() => {
@@ -1115,7 +1209,15 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                   <Info className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">LaTeX Document Info</h2>
+                  <h2 className="text-base font-bold text-slate-900">
+                    {infoDoc.format === 'docx'
+                      ? 'MS Word Document Info'
+                      : infoDoc.format === 'pdf'
+                      ? 'PDF Document Info'
+                      : infoDoc.format === 'markdown_file'
+                      ? 'Markdown Document Info'
+                      : 'LaTeX Document Info'}
+                  </h2>
                   <p className="text-xs text-slate-500">Update document title and manage tags</p>
                 </div>
               </div>

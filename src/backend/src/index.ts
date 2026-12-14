@@ -9,6 +9,7 @@ import { templatesRouter } from './routes/templates';
 import { documentsRouter } from './routes/documents';
 import { submissionsRouter } from './routes/submissions';
 import { latexRoutes } from './routes/latexRoutes';
+import { multiFormatRouter } from './routes/multiFormatRoutes';
 
 dotenv.config();
 
@@ -46,6 +47,7 @@ app.use('/api/v1/organizations', organizationsRouter);
 app.use('/api/v1/teams', teamsRouter); // compatibility alias
 app.use('/api/v1/projects', projectsRouter);
 app.use('/api/v1/templates', templatesRouter);
+app.use('/api/v1', multiFormatRouter);
 app.use('/api/v1/documents', documentsRouter);
 app.use('/api/v1/submissions', submissionsRouter);
 app.use('/api/v1', latexRoutes);

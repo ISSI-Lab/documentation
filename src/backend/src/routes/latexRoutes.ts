@@ -3,6 +3,8 @@ import crypto from 'crypto';
 import { pool, seedDefaultLatexTemplates } from '../db';
 import {
   AuthenticatedRequest,
+  canEditDocument,
+  canViewDocument,
   isOrganizationCreator,
   isOrganizationManager,
   isOrganizationMember,
@@ -681,6 +683,30 @@ E = mc^2
 
   return project;
 }
+
+// Protect LaTeX workspace endpoints with unified Personal & Shared Workspace RBAC
+latexRoutes.use('/documents/:id/latex', optionalAuth, async (req: AuthenticatedRequest, res: Response, next) => {
+  try {
+    const documentId = req.params.id;
+    const [docRows] = await pool.query<any[]>('SELECT * FROM documents WHERE id = ?', [documentId]);
+    if (docRows && docRows.length > 0 && docRows[0].created_by) {
+      const docRecord = docRows[0];
+      const isReadOrCompile =
+        req.method === 'GET' ||
+        req.path.startsWith('/compile') ||
+        req.path.startsWith('/sync');
+      const perm = isReadOrCompile
+        ? await canViewDocument(req.user, docRecord)
+        : await canEditDocument(req.user, docRecord);
+      if (!perm.allowed) {
+        return res.status(perm.status || 403).json({ error: perm.error });
+      }
+    }
+    next();
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to verify LaTeX workspace permissions', detail: err.message });
+  }
+});
 
 // GET /api/v1/documents/:id/latex - Load complete LaTeX project workspace data
 latexRoutes.get('/documents/:id/latex', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {

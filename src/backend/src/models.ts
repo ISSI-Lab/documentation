@@ -308,6 +308,7 @@ export interface Document {
   elements_data: Record<string, any>;
   compiled_markdown: string;
   format?: DocumentFormat;
+  rev?: number;
   version_tag?: string | null;
   current_version_id?: string | null;
   latex_project?: LatexProject;
@@ -317,7 +318,81 @@ export interface Document {
   updated_at: string;
 }
 
-export type DocumentFormat = 'markdown' | 'latex';
+export type DocumentFormat = 'markdown' | 'latex' | 'docx' | 'pdf' | 'markdown_file';
+
+export interface WordPageSetup {
+  pageSize: 'letter' | 'a4';
+  orientation: 'portrait' | 'landscape';
+  margins: 'normal' | 'narrow' | 'wide';
+}
+
+export interface WordDocumentData {
+  id: string;
+  document_id: string;
+  content_html: string;
+  content_json?: Record<string, any> | null;
+  page_setup: WordPageSetup;
+  original_filename?: string | null;
+  file_size: number;
+  rev: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PdfAnnotationType = 'text' | 'highlight' | 'drawing' | 'rect' | 'note';
+
+export interface PdfAnnotationItem {
+  id: string;
+  type: PdfAnnotationType;
+  pageIndex: number; // index into original PDF pages (0-based)
+  x: number; // normalized 0..1 relative to page width
+  y: number; // normalized 0..1 relative to page height (top-left origin)
+  width?: number; // normalized 0..1
+  height?: number; // normalized 0..1
+  text?: string;
+  fontSize?: number;
+  fontWeight?: 'normal' | 'bold';
+  color?: string;
+  opacity?: number;
+  strokeWidth?: number;
+  points?: Array<{ x: number; y: number }>; // normalized 0..1 points for freehand drawing
+  author?: string;
+  createdAt?: string;
+}
+
+export interface PdfPageDirective {
+  originalPageIndex: number; // 0-based index into original_pdf_data
+  rotation: number; // 0, 90, 180, 270 additional clockwise degrees
+}
+
+export interface PdfAnnotationsState {
+  pages: PdfPageDirective[];
+  items: PdfAnnotationItem[];
+}
+
+export interface PdfDocumentData {
+  id: string;
+  document_id: string;
+  annotations: PdfAnnotationsState;
+  page_count: number;
+  original_filename?: string | null;
+  file_size: number;
+  rev: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentVersionSnapshot {
+  id: string;
+  document_id: string;
+  format: 'docx' | 'pdf' | 'markdown_file';
+  version_number: number;
+  version_tag: string;
+  comment?: string | null;
+  created_by?: string | null;
+  creator_name?: string | null;
+  created_at: string;
+}
 export type CompilerType = 'pdflatex' | 'xelatex' | 'lualatex';
 
 export interface LatexProject {

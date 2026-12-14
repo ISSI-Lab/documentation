@@ -225,3 +225,55 @@ Post review feedback or participant reply.
 }
 ```
 
+
+---
+
+## 5. Multi-Format Document Upload, MS Word, PDF & Workspace Promotion Endpoints
+
+### `POST /api/v1/documents/upload`
+Upload a `.docx`, `.pdf`, `.tex`, `.zip` (multi-file LaTeX bundle), or `.md`/`.markdown` document (`multipart/form-data`, max `50MB`). Defaults to the authenticated caller's Personal Workspace (`{username}_workspace`).
+
+**Form Fields**:
+- `file`: Binary or text file upload (required).
+- `title`: Optional display title (defaults to filename without extension).
+- `organization_id`: Optional target workspace ID (defaults to `{username}_workspace`).
+- `project_id`: Optional project container ID.
+- `document_type`: Optional `'personal'` or `'project_shared'`.
+- `tags`: Optional comma-separated or JSON array of tags.
+
+**Response `201 Created`**: Returns the created `Document` record with `format` set to `'docx'`, `'pdf'`, `'latex'`, or `'markdown_file'`.
+
+### `POST /api/v1/documents/word`
+Create a new blank MS Word document (`format: "docx"`).
+
+### `GET /api/v1/documents/{id}/word` & `PUT /api/v1/documents/{id}/word`
+Retrieve or update an MS Word document's rich content (`content_html`, `content_json`, `page_setup`, `expected_rev`), regenerating the server-side OOXML `.docx` binary.
+
+### `GET /api/v1/documents/{id}/word/download`
+Download the compiled or uploaded `.docx` binary (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`).
+
+### `GET /api/v1/documents/{id}/pdf` & `PUT /api/v1/documents/{id}/pdf`
+Retrieve or update a PDF document's structured overlay (`annotations_json`: text boxes, highlights, freehand drawings, shapes, notes, and page order/rotations) and bake changes into `current_pdf_data` via `pdf-lib`.
+
+### `GET /api/v1/documents/{id}/pdf/raw`
+Stream the working (`?source=current`) or original (`?source=original`) PDF binary (`application/pdf`).
+
+### `PUT /api/v1/documents/{id}/markdown-file`
+Save freeform uploaded Markdown content (`compiled_markdown`, `title`, `tags`, `expected_rev`) without invoking template element compilation.
+
+### `POST /api/v1/documents/{id}/workspace`
+Move or copy any document from a Personal Workspace into a Shared Organization/Project workspace (or between authorized workspaces).
+
+**Request Body**:
+```json
+{
+  "mode": "move",
+  "target_organization_id": "org-shared-uuid",
+  "target_project_id": "proj-shared-uuid",
+  "document_type": "project_shared",
+  "title": "Architecture Proposal (Shared)"
+}
+```
+
+### `GET /api/v1/documents/{id}/versions` & `POST /api/v1/documents/{id}/versions`
+List or commit named version snapshots for `docx`, `pdf`, and `markdown_file` documents, with `POST /api/v1/documents/{id}/versions/{versionId}/restore` to restore a prior checkpoint.

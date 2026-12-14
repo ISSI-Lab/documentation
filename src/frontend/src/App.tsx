@@ -21,6 +21,12 @@ import { DeleteDocumentModal } from './components/documents/DeleteDocumentModal'
 import { LatexDocumentEditor } from './components/documents/latex/LatexDocumentEditor';
 import { CreateLatexDocumentModal } from './components/documents/latex/CreateLatexDocumentModal';
 import { LatexVersionPage } from './components/documents/latex/LatexVersionPage';
+import { WordDocumentEditor } from './components/documents/word/WordDocumentEditor';
+import { CreateWordDocumentModal } from './components/documents/word/CreateWordDocumentModal';
+import { PdfDocumentEditor } from './components/documents/pdf/PdfDocumentEditor';
+import { MarkdownFileEditor } from './components/documents/markdown/MarkdownFileEditor';
+import { UploadDocumentModal } from './components/documents/UploadDocumentModal';
+import { MoveToWorkspaceModal } from './components/documents/MoveToWorkspaceModal';
 import { api, getStoredToken } from './api/client';
 import {
   Document,
@@ -88,6 +94,9 @@ export const App: React.FC = () => {
   const [modalInitialProjectId, setModalInitialProjectId] = useState<string | null>(null);
   const [isCreateLatexModalOpen, setIsCreateLatexModalOpen] = useState(false);
   const [modalInitialLatexTemplateId, setModalInitialLatexTemplateId] = useState<string | null>(null);
+  const [isCreateWordModalOpen, setIsCreateWordModalOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [documentPendingWorkspaceMove, setDocumentPendingWorkspaceMove] = useState<Document | null>(null);
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -594,6 +603,8 @@ export const App: React.FC = () => {
               setModalInitialLatexTemplateId(tplId || 'blank');
               setIsCreateLatexModalOpen(true);
             }}
+            onOpenNewWordDocModal={() => setIsCreateWordModalOpen(true)}
+            onOpenUploadModal={() => setIsUploadModalOpen(true)}
             onViewDocument={(id) => {
               setActiveDocId(id);
               const target = documents.find((d) => d.id === id);
@@ -676,6 +687,9 @@ export const App: React.FC = () => {
               setModalInitialLatexTemplateId('blank');
               setIsCreateLatexModalOpen(true);
             }}
+            onOpenCreateWordModal={() => setIsCreateWordModalOpen(true)}
+            onOpenUploadModal={() => setIsUploadModalOpen(true)}
+            onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
             onOpenLatexVersions={(docId) => {
               setActiveDocId(docId);
               setCurrentView('latex_versions');
@@ -926,6 +940,52 @@ export const App: React.FC = () => {
                 setActiveDocId(docId);
                 setCurrentView('latex_versions');
               }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
+              showToast={showToast}
+            />
+          ) : activeDoc.format === 'docx' ? (
+            <WordDocumentEditor
+              document={activeDoc}
+              currentUser={currentUser}
+              organizations={organizations}
+              onBack={() => {
+                setCurrentView('documents');
+                loadDocuments();
+              }}
+              onDocumentUpdated={(updated) => {
+                setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+              }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
+              showToast={showToast}
+            />
+          ) : activeDoc.format === 'pdf' ? (
+            <PdfDocumentEditor
+              document={activeDoc}
+              currentUser={currentUser}
+              organizations={organizations}
+              onBack={() => {
+                setCurrentView('documents');
+                loadDocuments();
+              }}
+              onDocumentUpdated={(updated) => {
+                setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+              }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
+              showToast={showToast}
+            />
+          ) : activeDoc.format === 'markdown_file' ? (
+            <MarkdownFileEditor
+              document={activeDoc}
+              currentUser={currentUser}
+              organizations={organizations}
+              onBack={() => {
+                setCurrentView('documents');
+                loadDocuments();
+              }}
+              onDocumentUpdated={(updated) => {
+                setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+              }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
               showToast={showToast}
             />
           ) : (
@@ -968,6 +1028,52 @@ export const App: React.FC = () => {
                 setActiveDocId(docId);
                 setCurrentView('latex_versions');
               }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
+              showToast={showToast}
+            />
+          ) : activeDoc.format === 'docx' ? (
+            <WordDocumentEditor
+              document={activeDoc}
+              currentUser={currentUser}
+              organizations={organizations}
+              onBack={() => {
+                setCurrentView('documents');
+                loadDocuments();
+              }}
+              onDocumentUpdated={(updated) => {
+                setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+              }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
+              showToast={showToast}
+            />
+          ) : activeDoc.format === 'pdf' ? (
+            <PdfDocumentEditor
+              document={activeDoc}
+              currentUser={currentUser}
+              organizations={organizations}
+              onBack={() => {
+                setCurrentView('documents');
+                loadDocuments();
+              }}
+              onDocumentUpdated={(updated) => {
+                setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+              }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
+              showToast={showToast}
+            />
+          ) : activeDoc.format === 'markdown_file' ? (
+            <MarkdownFileEditor
+              document={activeDoc}
+              currentUser={currentUser}
+              organizations={organizations}
+              onBack={() => {
+                setCurrentView('documents');
+                loadDocuments();
+              }}
+              onDocumentUpdated={(updated) => {
+                setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+              }}
+              onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
               showToast={showToast}
             />
           ) : (
@@ -1062,6 +1168,63 @@ export const App: React.FC = () => {
           setCurrentView('edit_document');
         }}
         showToast={showToast}
+      />
+
+      {/* Modal: Create MS Word Document */}
+      <CreateWordDocumentModal
+        isOpen={isCreateWordModalOpen}
+        organizations={organizations}
+        projects={allProjects}
+        currentUser={currentUser}
+        activeOrganizationId={activeOrganizationId}
+        initialProjectId={activeProjectId}
+        onClose={() => setIsCreateWordModalOpen(false)}
+        onCreated={async (newDoc) => {
+          await loadDocuments();
+          setActiveDocId(newDoc.id);
+          setCurrentView('edit_document');
+        }}
+        showToast={showToast}
+      />
+
+      {/* Modal: Upload Multi-Format Document (PDF, Word, LaTeX, Markdown) */}
+      <UploadDocumentModal
+        isOpen={isUploadModalOpen}
+        organizations={organizations}
+        projects={allProjects}
+        currentUser={currentUser}
+        onClose={() => setIsUploadModalOpen(false)}
+        onUploaded={async (uploadedDoc) => {
+          await loadDocuments();
+          if (uploadedDoc.organization_id) {
+            setActiveOrganizationId(uploadedDoc.organization_id);
+          }
+          setActiveDocId(uploadedDoc.id);
+          setCurrentView('edit_document');
+        }}
+        showToast={showToast}
+      />
+
+      {/* Modal: Move or Copy Document to Shared Workspace */}
+      <MoveToWorkspaceModal
+        isOpen={Boolean(documentPendingWorkspaceMove)}
+        document={documentPendingWorkspaceMove}
+        organizations={organizations}
+        projects={allProjects}
+        currentUser={currentUser}
+        onClose={() => setDocumentPendingWorkspaceMove(null)}
+        onSuccess={async (targetDoc, mode, targetOrgId) => {
+          setDocumentPendingWorkspaceMove(null);
+          setActiveOrganizationId(targetOrgId);
+          await loadDocuments();
+          setActiveDocId(targetDoc.id);
+          showToast(
+            mode === 'move'
+              ? `Moved "${targetDoc.title}" to workspace!`
+              : `Copied "${targetDoc.title}" to shared workspace!`,
+            'success'
+          );
+        }}
       />
 
       {/* Modal: Auth (Login/Register) */}

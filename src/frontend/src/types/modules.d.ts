@@ -105,9 +105,34 @@ declare module 'lucide-react' {
   export const Sigma: IconComponent;
   export const Settings: IconComponent;
   export const Crosshair: IconComponent;
-  export const ArrowLeft: IconComponent;
-  export const ArrowRight: IconComponent;
   export const ArrowLeftRight: IconComponent;
+  export const Underline: IconComponent;
+  export const Strikethrough: IconComponent;
+  export const AlignLeft: IconComponent;
+  export const AlignCenter: IconComponent;
+  export const AlignRight: IconComponent;
+  export const AlignJustify: IconComponent;
+  export const Undo2: IconComponent;
+  export const Redo2: IconComponent;
+  export const Highlighter: IconComponent;
+  export const Palette: IconComponent;
+  export const Type: IconComponent;
+  export const FileSpreadsheet: IconComponent;
+  export const FileType: IconComponent;
+  export const FileUp: IconComponent;
+  export const MousePointer: IconComponent;
+  export const PenTool: IconComponent;
+  export const Square: IconComponent;
+  export const StickyNote: IconComponent;
+  export const History: IconComponent;
+  export const FolderInput: IconComponent;
+  export const SplitSquareHorizontal: IconComponent;
+  export const SeparatorHorizontal: IconComponent;
+  export const Subscript: IconComponent;
+  export const Superscript: IconComponent;
+  export const Eraser: IconComponent;
+  export const FileBadge: IconComponent;
+  export const FileCheck2: IconComponent;
 }
 
 declare module 'pdfjs-dist/build/pdf.worker.min.js?url' {

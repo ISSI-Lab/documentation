@@ -45,13 +45,23 @@ export function verifyToken(token: string): AuthPayload | null {
   }
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export function extractBearerOrQueryToken(req: Request): string | null {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.substring(7);
+  }
+  if (req.query && typeof req.query.token === 'string' && req.query.token.trim()) {
+    return req.query.token.trim();
+  }
+  return null;
+}
+
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  const token = extractBearerOrQueryToken(req);
+  if (!token) {
     return res.status(401).json({ error: 'Authentication required. Please login.' });
   }
 
-  const token = authHeader.substring(7);
   const payload = verifyToken(token);
   if (!payload) {
     return res.status(401).json({ error: 'Invalid or expired authentication token' });
@@ -62,9 +72,8 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 }
 
 export function optionalAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
+  const token = extractBearerOrQueryToken(req);
+  if (token) {
     const payload = verifyToken(token);
     if (payload) {
       req.user = payload;
@@ -132,3 +141,125 @@ export const getTeamRole = getOrganizationRole;
 export const isTeamOwner = isOrganizationOwner;
 export const isTeamManager = isOrganizationManager;
 export const isTeamMember = isOrganizationMember;
+
+
+export async function canViewDocument(
+  user: AuthPayload | undefined,
+  doc: any
+): Promise<{ allowed: boolean; status?: number; error?: string }> {
+  if (!user) {
+    return { allowed: false, status: 401, error: 'Authentication required to access this document.' };
+  }
+
+  const docOrgId: string | null = doc.organization_id || doc.team_id || null;
+  const isCreator = Boolean(doc.created_by && doc.created_by === user.id);
+
+  // Standalone personal doc without org
+  if (!docOrgId) {
+    if (isCreator) return { allowed: true };
+    return { allowed: false, status: 403, error: 'Personal documents are private to their creator.' };
+  }
+
+  // Must belong to the organization
+  const isMember = await isOrganizationMember(user.id, docOrgId);
+  if (!isMember) {
+    return { allowed: false, status: 403, error: 'You are not a member of the workspace for this document.' };
+  }
+
+  // Check if personal copy or team copy isolation applies
+  if (doc.copied_from_id) {
+    if (doc.assigned_team_id) {
+      const [teamRows] = await pool.query<any[]>(
+        'SELECT 1 FROM organization_team_members WHERE team_id = ? AND user_id = ?',
+        [doc.assigned_team_id, user.id]
+      );
+      const isMgr = await isOrganizationManager(user.id, docOrgId);
+      if ((!teamRows || teamRows.length === 0) && !isCreator && !isMgr) {
+        return { allowed: false, status: 403, error: 'You do not belong to the team assigned to this document copy.' };
+      }
+      return { allowed: true };
+    } else {
+      const isMgr = await isOrganizationManager(user.id, docOrgId);
+      if (!isCreator && !isMgr) {
+        return { allowed: false, status: 403, error: 'Personal document copies are private to their author.' };
+      }
+      return { allowed: true };
+    }
+  }
+
+  // Master personal document (non-submittable): only creator (or org manager)
+  if (doc.document_type === 'personal' && !doc.is_submittable) {
+    const isMgr = await isOrganizationManager(user.id, docOrgId);
+    if (!isCreator && !isMgr) {
+      return { allowed: false, status: 403, error: 'Personal documents can only be accessed by their creator.' };
+    }
+  }
+
+  return { allowed: true };
+}
+
+export async function canEditDocument(
+  user: AuthPayload | undefined,
+  doc: any
+): Promise<{ allowed: boolean; status?: number; error?: string }> {
+  const viewCheck = await canViewDocument(user, doc);
+  if (!viewCheck.allowed) return viewCheck;
+  const caller = user!;
+
+  const docOrgId: string | null = doc.organization_id || doc.team_id || null;
+  const isCreator = !doc.created_by || doc.created_by === caller.id;
+  const isMgr = docOrgId ? await isOrganizationManager(caller.id, docOrgId) : false;
+
+  // Submittable master specification protection
+  if (doc.is_submittable && !doc.copied_from_id && !isCreator && !isMgr) {
+    return {
+      allowed: false,
+      status: 403,
+      error: 'Master deliverable specifications can only be edited by their creator.',
+    };
+  }
+
+  // Personal document type protection
+  if (doc.document_type === 'personal' && !isCreator && !isMgr) {
+    return {
+      allowed: false,
+      status: 403,
+      error: 'Personal documents can only be edited by their creator.',
+    };
+  }
+
+  // Shared workspace / project_shared document:
+  // If linked to a team-associated project that has explicit assigned teams, check if user is in one of the assigned teams (or creator/manager)
+  if (doc.document_type === 'project_shared' && doc.project_id && !isCreator && !isMgr) {
+    const [projRows] = await pool.query<any[]>('SELECT * FROM projects WHERE id = ?', [doc.project_id]);
+    if (projRows && projRows.length > 0) {
+      const proj = projRows[0];
+      if (proj.created_by === caller.id) {
+        return { allowed: true };
+      }
+      if (proj.association_type === 'team') {
+        const [projTeams] = await pool.query<any[]>(
+          'SELECT team_id FROM project_team_assignments WHERE project_id = ?',
+          [doc.project_id]
+        );
+        if (projTeams && projTeams.length > 0) {
+          const [memberInAssignedTeam] = await pool.query<any[]>(
+            `SELECT 1 FROM project_team_assignments pta
+             JOIN organization_team_members otm ON pta.team_id = otm.team_id
+             WHERE pta.project_id = ? AND otm.user_id = ? LIMIT 1`,
+            [doc.project_id, caller.id]
+          );
+          if (!memberInAssignedTeam || memberInAssignedTeam.length === 0) {
+            return {
+              allowed: false,
+              status: 403,
+              error: 'Only members assigned to this project can edit this shared document.',
+            };
+          }
+        }
+      }
+    }
+  }
+
+  return { allowed: true };
+}

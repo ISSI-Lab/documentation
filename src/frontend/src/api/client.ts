@@ -32,6 +32,12 @@ import {
   LatexWorkspaceData,
   SynctexPdfLocation,
   SynctexSourceLocation,
+  WordPageSetup,
+  WordWorkspaceResponse,
+  PdfAnnotationsState,
+  PdfWorkspaceResponse,
+  DocumentVersionSnapshot,
+  WorkspaceMoveCopyPayload,
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -514,7 +520,9 @@ export const api = {
   },
 
   getMarkdownExportUrl(id: string): string {
-    return `${API_BASE}/documents/${encodeURIComponent(id)}/export/markdown`;
+    const token = getStoredToken();
+    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+    return `${API_BASE}/documents/${encodeURIComponent(id)}/export/markdown${qs}`;
   },
 
   // Document Submissions & Creator Review
@@ -1126,6 +1134,10 @@ export const api = {
     if (options?.compilationId) {
       params.set('compilation_id', options.compilationId);
     }
+    const token = getStoredToken();
+    if (token) {
+      params.set('token', token);
+    }
     const qs = params.toString();
     return `${API_BASE}/documents/${encodeURIComponent(documentId)}/latex/pdf${qs ? `?${qs}` : ''}`;
   },
@@ -1134,6 +1146,10 @@ export const api = {
     const params = new URLSearchParams();
     if (versionId && versionId !== 'working') {
       params.set('version_id', versionId);
+    }
+    const token = getStoredToken();
+    if (token) {
+      params.set('token', token);
     }
     const qs = params.toString();
     return `${API_BASE}/documents/${encodeURIComponent(documentId)}/latex/export/zip${qs ? `?${qs}` : ''}`;
@@ -1200,10 +1216,192 @@ export const api = {
     payload: { page: number; x: number; y: number; compilation_id?: string }
   ): Promise<{ success: boolean; location: SynctexSourceLocation }> {
     return request<{ success: boolean; location: SynctexSourceLocation }>(
-      `/documents/${encodeURIComponent(documentId)}/latex/sync/pdf-to-source`,
+      `/documents/${encodeURIComponent(documentId)}/latex/sync/source-to-pdf`.replace('source-to-pdf', 'pdf-to-source'),
       {
         method: 'POST',
         body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  // ===========================================================================
+  // Multi-Format Document Upload, MS Word (.docx), PDF Studio, Markdown File & Workspace Sharing
+  // ===========================================================================
+
+  async uploadDocument(formData: FormData): Promise<Document> {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const response = await fetch(`${API_BASE}/documents/upload`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    if (!response.ok) {
+      let msg = `HTTP ${response.status}`;
+      try {
+        const errData = await response.json();
+        if (errData.error) msg = errData.error;
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    return response.json();
+  },
+
+  async createWordDocument(payload: {
+    title: string;
+    organization_id?: string | null;
+    project_id?: string | null;
+    document_type?: 'personal' | 'project_shared';
+    author?: string;
+    tags?: string[];
+    preset?: 'blank' | 'memo' | 'report';
+    page_setup?: WordPageSetup;
+  }): Promise<Document> {
+    return request<Document>('/documents/word', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getWordDocument(documentId: string): Promise<WordWorkspaceResponse> {
+    return request<WordWorkspaceResponse>(`/documents/${encodeURIComponent(documentId)}/word`);
+  },
+
+  async saveWordDocument(
+    documentId: string,
+    payload: {
+      title?: string;
+      tags?: string[];
+      content_html: string;
+      content_json?: Record<string, any> | null;
+      page_setup?: WordPageSetup;
+      expected_rev?: number;
+    }
+  ): Promise<{ document: Document; rev: number; file_size: number; updated_at: string }> {
+    return request<{ document: Document; rev: number; file_size: number; updated_at: string }>(
+      `/documents/${encodeURIComponent(documentId)}/word`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  getWordDownloadUrl(documentId: string): string {
+    const token = getStoredToken();
+    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+    return `${API_BASE}/documents/${encodeURIComponent(documentId)}/word/download${qs}`;
+  },
+
+  async getPdfDocument(documentId: string): Promise<PdfWorkspaceResponse> {
+    return request<PdfWorkspaceResponse>(`/documents/${encodeURIComponent(documentId)}/pdf`);
+  },
+
+  async savePdfDocument(
+    documentId: string,
+    payload: {
+      title?: string;
+      tags?: string[];
+      annotations: PdfAnnotationsState;
+      expected_rev?: number;
+    }
+  ): Promise<{
+    document: Document;
+    annotations: PdfAnnotationsState;
+    page_count: number;
+    file_size: number;
+    rev: number;
+    updated_at: string;
+  }> {
+    return request<any>(`/documents/${encodeURIComponent(documentId)}/pdf`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPdfRawUrl(
+    documentId: string,
+    options?: { source?: 'current' | 'original'; download?: boolean; cacheBust?: string | number }
+  ): string {
+    const params = new URLSearchParams();
+    if (options?.source) params.set('source', options.source);
+    if (options?.download) params.set('download', '1');
+    if (options?.cacheBust !== undefined) params.set('v', String(options.cacheBust));
+    const token = getStoredToken();
+    if (token) params.set('token', token);
+    const qs = params.toString();
+    return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pdf/raw${qs ? `?${qs}` : ''}`;
+  },
+
+  async getMarkdownFile(documentId: string): Promise<{
+    document: Document;
+    can_edit: boolean;
+    content: string;
+    rev: number;
+  }> {
+    return request<any>(`/documents/${encodeURIComponent(documentId)}/markdown-file`);
+  },
+
+  async saveMarkdownFile(
+    documentId: string,
+    payload: {
+      title?: string;
+      tags?: string[];
+      content: string;
+      expected_rev?: number;
+    }
+  ): Promise<{ document: Document; rev: number; updated_at: string }> {
+    return request<any>(`/documents/${encodeURIComponent(documentId)}/markdown-file`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async moveOrCopyDocumentWorkspace(
+    documentId: string,
+    payload: WorkspaceMoveCopyPayload
+  ): Promise<{ mode: 'move' | 'copy'; document: Document }> {
+    return request<{ mode: 'move' | 'copy'; document: Document }>(
+      `/documents/${encodeURIComponent(documentId)}/workspace`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async listDocumentVersions(documentId: string): Promise<{
+    document_id: string;
+    current_version_tag: string;
+    current_version_id: string | null;
+    versions: DocumentVersionSnapshot[];
+  }> {
+    return request<any>(`/documents/${encodeURIComponent(documentId)}/versions`);
+  },
+
+  async commitDocumentVersion(
+    documentId: string,
+    payload: { version_tag: string; comment?: string }
+  ): Promise<DocumentVersionSnapshot> {
+    return request<DocumentVersionSnapshot>(`/documents/${encodeURIComponent(documentId)}/versions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async restoreDocumentVersion(
+    documentId: string,
+    versionId: string
+  ): Promise<{ success: boolean; version_tag: string; current_version_id: string; document: Document }> {
+    return request<any>(
+      `/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(versionId)}/restore`,
+      {
+        method: 'POST',
       }
     );
   },

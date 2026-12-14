@@ -316,6 +316,7 @@ export interface Document {
   elements_data: Record<string, any>;
   compiled_markdown: string;
   format?: DocumentFormat;
+  rev?: number;
   version_tag?: string | null;
   current_version_id?: string | null;
   latex_project?: LatexProject;
@@ -352,9 +353,105 @@ export interface DocumentUpdatePayload {
   is_submittable?: boolean;
   tags?: string[];
   elements_data?: Record<string, any>;
+  compiled_markdown?: string;
 }
 
-export type DocumentFormat = 'markdown' | 'latex';
+export type DocumentFormat = 'markdown' | 'latex' | 'docx' | 'pdf' | 'markdown_file';
+
+export interface WordPageSetup {
+  pageSize: 'letter' | 'a4';
+  orientation: 'portrait' | 'landscape';
+  margins: 'normal' | 'narrow' | 'wide';
+}
+
+export interface WordDocumentData {
+  id: string;
+  document_id: string;
+  content_html: string;
+  content_json?: Record<string, any> | null;
+  page_setup: WordPageSetup;
+  original_filename?: string | null;
+  file_size: number;
+  rev: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WordWorkspaceResponse {
+  document: Document;
+  can_edit: boolean;
+  word: WordDocumentData;
+}
+
+export type PdfAnnotationType = 'text' | 'highlight' | 'drawing' | 'rect' | 'note';
+
+export interface PdfAnnotationItem {
+  id: string;
+  type: PdfAnnotationType;
+  pageIndex: number;
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+  text?: string;
+  fontSize?: number;
+  fontWeight?: 'normal' | 'bold';
+  color?: string;
+  opacity?: number;
+  strokeWidth?: number;
+  points?: Array<{ x: number; y: number }>;
+  author?: string;
+  createdAt?: string;
+}
+
+export interface PdfPageDirective {
+  originalPageIndex: number;
+  rotation: number;
+}
+
+export interface PdfAnnotationsState {
+  pages: PdfPageDirective[];
+  items: PdfAnnotationItem[];
+}
+
+export interface PdfDocumentData {
+  id: string;
+  document_id: string;
+  annotations: PdfAnnotationsState;
+  original_page_count: number;
+  page_count: number;
+  original_filename?: string | null;
+  file_size: number;
+  rev: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PdfWorkspaceResponse {
+  document: Document;
+  can_edit: boolean;
+  pdf: PdfDocumentData;
+}
+
+export interface DocumentVersionSnapshot {
+  id: string;
+  document_id: string;
+  format: 'docx' | 'pdf' | 'markdown_file';
+  version_number: number;
+  version_tag: string;
+  comment?: string | null;
+  created_by?: string | null;
+  creator_name?: string | null;
+  created_at: string;
+}
+
+export interface WorkspaceMoveCopyPayload {
+  mode: 'move' | 'copy';
+  target_organization_id: string;
+  target_project_id?: string | null;
+  document_type?: DocumentType;
+  title?: string;
+}
 export type CompilerType = 'pdflatex' | 'xelatex' | 'lualatex';
 
 export interface LatexProject {

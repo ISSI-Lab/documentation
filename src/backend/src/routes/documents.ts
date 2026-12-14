@@ -11,7 +11,15 @@ import {
   SubmissionType,
   Template,
 } from '../models';
-import { AuthenticatedRequest, isOrganizationCreator, isOrganizationManager, isOrganizationMember, optionalAuth, requireAuth } from '../auth';
+import {
+  AuthenticatedRequest,
+  canViewDocument,
+  isOrganizationCreator,
+  isOrganizationManager,
+  isOrganizationMember,
+  optionalAuth,
+  requireAuth,
+} from '../auth';
 
 export const documentsRouter = Router();
 
@@ -65,6 +73,7 @@ function formatDocumentRow(row: any): Document {
     elements_data: elementsData,
     compiled_markdown: row.compiled_markdown || '',
     format: row.format || 'markdown',
+    rev: Number(row.rev || 1),
     version_tag: row.version_tag || row.latex_version_tag || (row.format === 'latex' ? '0' : null),
     current_version_id: row.current_version_id || row.latex_current_version_id || null,
     submissions_count: Number(row.submissions_count || 0),
@@ -311,6 +320,12 @@ documentsRouter.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res:
     );
     if (!rows || rows.length === 0) {
       return res.status(404).json({ error: 'Document not found' });
+    }
+    if (rows[0].created_by) {
+      const perm = await canViewDocument(req.user, rows[0]);
+      if (!perm.allowed) {
+        return res.status(perm.status || 403).json({ error: perm.error });
+      }
     }
     res.json(formatDocumentRow(rows[0]));
   } catch (err: any) {
@@ -708,7 +723,7 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
       }
     }
 
-    const { title, status, author, tags, elements_data, project_id, document_type, is_submittable } = req.body;
+    const { title, status, author, tags, elements_data, project_id, organization_id, document_type, is_submittable, compiled_markdown } = req.body;
 
     // Only the document creator can edit master submittable documents or non-submittable personal documents
     const isDocCreator = !currentDoc.created_by || user.id === currentDoc.created_by;
@@ -761,6 +776,8 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
     const newStatus = status !== undefined ? status : currentDoc.status;
     const newAuthor = author !== undefined ? author : currentDoc.author;
     const newProjectId = project_id !== undefined ? project_id : currentDoc.project_id;
+    let newOrganizationId =
+      organization_id !== undefined ? organization_id : (currentDoc.organization_id || currentDoc.team_id || null);
 
     let projAssociationType: string | null = null;
     if (newProjectId) {
@@ -770,6 +787,9 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
       }
       const targetProj = projRows[0];
       projAssociationType = targetProj.association_type || 'individual';
+      if (targetProj.organization_id || targetProj.team_id) {
+        newOrganizationId = targetProj.organization_id || targetProj.team_id;
+      }
 
       if (newProjectId !== currentDoc.project_id) {
         const targetOrgId = targetProj.organization_id || targetProj.team_id;
@@ -838,8 +858,9 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
     const finalElementsData = elements_data !== undefined ? { ...currentData, ...elements_data } : currentData;
 
     let compiledMd = currentDoc.compiled_markdown || '';
-    if (currentDoc.format !== 'latex') {
-      // Fetch linked template for compiling markdown
+    const docFormat = currentDoc.format || 'markdown';
+    if (docFormat === 'markdown') {
+      // Fetch linked template for compiling structured markdown
       const template = await fetchTemplateById(currentDoc.template_id);
 
       compiledMd = compileDocumentMarkdown(
@@ -850,7 +871,9 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
         template,
         finalElementsData
       );
-    } else if (newTitle !== currentDoc.title) {
+    } else if (docFormat === 'markdown_file' && typeof compiled_markdown === 'string') {
+      compiledMd = compiled_markdown;
+    } else if (docFormat === 'latex' && newTitle !== currentDoc.title) {
       await pool.query(
         'UPDATE latex_projects SET name = ?, updated_at = NOW() WHERE document_id = ?',
         [newTitle, id]
@@ -859,13 +882,14 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
 
     await pool.query(
       `UPDATE documents 
-       SET title = ?, status = ?, author = ?, project_id = ?, document_type = ?, is_submittable = ?, last_edited_by = ?, tags = ?, elements_data = ?, compiled_markdown = ?, updated_at = NOW()
+       SET title = ?, status = ?, author = ?, project_id = ?, organization_id = ?, document_type = ?, is_submittable = ?, last_edited_by = ?, tags = ?, elements_data = ?, compiled_markdown = ?, updated_at = NOW()
        WHERE id = ?`,
       [
         newTitle,
         newStatus,
         newAuthor,
         newProjectId,
+        newOrganizationId,
         newDocType,
         newIsSubmittable,
         user.id,
@@ -1009,12 +1033,26 @@ documentsRouter.delete('/:id', requireAuth, async (req: AuthenticatedRequest, re
       }
     }
 
-    // Cascade delete comments and submissions
+    // Cascade delete comments, submissions, and multi-format extensions
     await pool.query(
       'DELETE FROM submission_comments WHERE submission_id IN (SELECT id FROM document_submissions WHERE document_id = ?)',
       [req.params.id]
     );
     await pool.query('DELETE FROM document_submissions WHERE document_id = ?', [req.params.id]);
+    await pool.query('DELETE FROM word_documents WHERE document_id = ?', [req.params.id]);
+    await pool.query('DELETE FROM pdf_documents WHERE document_id = ?', [req.params.id]);
+    await pool.query('DELETE FROM document_versions WHERE document_id = ?', [req.params.id]);
+    const [lpRows] = await pool.query<any[]>('SELECT id FROM latex_projects WHERE document_id = ?', [req.params.id]);
+    if (lpRows && lpRows.length > 0) {
+      for (const lp of lpRows) {
+        await pool.query('DELETE FROM latex_docs WHERE project_id = ?', [lp.id]);
+        await pool.query('DELETE FROM latex_files WHERE project_id = ?', [lp.id]);
+        await pool.query('DELETE FROM latex_folders WHERE project_id = ?', [lp.id]);
+        await pool.query('DELETE FROM latex_compilations WHERE project_id = ?', [lp.id]);
+        await pool.query('DELETE FROM latex_doc_snapshots WHERE project_id = ?', [lp.id]);
+      }
+      await pool.query('DELETE FROM latex_projects WHERE document_id = ?', [req.params.id]);
+    }
     await pool.query('DELETE FROM documents WHERE id = ?', [req.params.id]);
     res.status(204).send();
   } catch (err: any) {

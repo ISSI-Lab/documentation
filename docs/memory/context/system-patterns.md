@@ -70,6 +70,12 @@ This document specifies reusable engineering patterns and code standards across 
   - **Source Access Protection**: Non-creators cannot copy proprietary organization templates; only the template creator or organization creator/manager can initiate copies.
   - **Deep-Cloning & Attribution**: Deeply sanitizes and duplicates document elements (including interactive fields, repeatable lists, and iterative containers), preserves tags/metadata, sets `created_by` to caller, and enriches template payloads with creator attribution (`creator_name`, `creator_username`).
   - **Reactive Switcher Alignment**: Upon successful duplication, the frontend seamlessly pivots active organization selection to the target organization so the copied blueprint appears immediately in-situ.
+- **Multi-Format Document Authoring, Personal Uploads & Shared Workspace Promotion Pattern ([ADR-0015](../decisions/0015-multi-format-upload-word-pdf-editors-and-workspace-promotion.md))**:
+  - **Non-Disruptive Peer Formats**: Extends `documents.format` to `ENUM('markdown', 'latex', 'docx', 'pdf', 'markdown_file')` while keeping `templates`, `latex_templates`, and structured `DocumentEditor.tsx` 100% unchanged.
+  - **MS Word Pipeline (`docx`)**: `mammoth` imports `.docx` into semantic HTML/AST; `WordDocumentEditor.tsx` provides a TipTap paginated Word Ribbon editor; `wordService.ts` rebuilds valid OOXML `.docx` binaries into `word_documents.docx_data` on every save.
+  - **PDF Studio Pipeline (`pdf`)**: `PdfDocumentEditor.tsx` renders original pages via `pdfjs-dist` with movable/editable overlays (text, highlights, freehand drawings, boxes, sticky notes, page rotate/reorder/delete); `pdfService.ts` uses `pdf-lib` to bake edits into `pdf_documents.current_pdf_data`.
+  - **LaTeX & Freeform Markdown Uploads**: `.tex`/`.zip` uploads unpack directly into `latex_projects` (`latex_folders`, `latex_docs`, `latex_files`); `.md` uploads route to `format = 'markdown_file'` (`MarkdownFileEditor.tsx`).
+  - **Personal-to-Shared Lifecycle**: Uploads default to `{username}_workspace` (`personal`). `POST /api/v1/documents/:id/workspace` supports `move` and `copy` into shared organizations/projects with `canViewDocument` / `canEditDocument` RBAC and `expected_rev` (`409 Conflict`) concurrency safety.
 
 ---
 

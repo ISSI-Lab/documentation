@@ -45,6 +45,7 @@ services:
   mysql:
     image: mysql:8.0
     container_name: db_mysql
+    command: --max-allowed-packet=67108864
     restart: unless-stopped
     environment:
       - MYSQL_DATABASE=docforge

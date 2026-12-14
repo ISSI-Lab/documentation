@@ -169,16 +169,17 @@ CREATE TABLE IF NOT EXISTS documents (
     template_id VARCHAR(64) NOT NULL,
     template_title VARCHAR(255) NOT NULL,
     document_type ENUM('personal', 'project_shared') NOT NULL DEFAULT 'project_shared',
-    format ENUM('markdown', 'latex') NOT NULL DEFAULT 'markdown',
+    format ENUM('markdown', 'latex', 'docx', 'pdf', 'markdown_file') NOT NULL DEFAULT 'markdown',
     is_submittable BOOLEAN NOT NULL DEFAULT FALSE,
     copied_from_id VARCHAR(64) NULL,
     assigned_team_id VARCHAR(64) NULL,
-    status ENUM('draft', 'in_review', 'approved', 'published') NOT NULL DEFAULT 'draft',
+    status ENUM('draft', 'in_review', 'submitted', 'approved', 'published') NOT NULL DEFAULT 'draft',
     author VARCHAR(255) DEFAULT 'Anonymous',
     created_by VARCHAR(64) NULL,
     last_edited_by VARCHAR(64) NULL,
     version_tag VARCHAR(100) NULL,
     current_version_id VARCHAR(64) NULL,
+    rev INT NOT NULL DEFAULT 1,
     tags JSON,
     elements_data JSON NOT NULL,
     compiled_markdown LONGTEXT NOT NULL,
@@ -656,3 +657,56 @@ VALUES
   NOW()
 )
 ON DUPLICATE KEY UPDATE title=VALUES(title);
+
+
+-- ==============================================================================
+-- 9. Multi-Format Document Extensions: MS Word (.docx), PDF, and Version History
+-- ==============================================================================
+
+-- 9.1 MS Word Documents Table (1-to-1 extension of documents table for format = 'docx')
+CREATE TABLE IF NOT EXISTS word_documents (
+    id VARCHAR(64) PRIMARY KEY,
+    document_id VARCHAR(64) NOT NULL UNIQUE,
+    content_html LONGTEXT NOT NULL,
+    content_json JSON NULL,
+    docx_data LONGBLOB NULL,
+    page_setup JSON NULL,
+    original_filename VARCHAR(255) NULL,
+    file_size BIGINT NOT NULL DEFAULT 0,
+    rev INT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_word_doc_id (document_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 9.2 PDF Documents Table (1-to-1 extension of documents table for format = 'pdf')
+CREATE TABLE IF NOT EXISTS pdf_documents (
+    id VARCHAR(64) PRIMARY KEY,
+    document_id VARCHAR(64) NOT NULL UNIQUE,
+    original_pdf_data LONGBLOB NOT NULL,
+    current_pdf_data LONGBLOB NOT NULL,
+    annotations_json JSON NOT NULL,
+    page_count INT NOT NULL DEFAULT 1,
+    original_filename VARCHAR(255) NULL,
+    file_size BIGINT NOT NULL DEFAULT 0,
+    rev INT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_pdf_doc_id (document_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 9.3 Unified Document Versions Table (snapshots for docx, pdf, and markdown_file)
+CREATE TABLE IF NOT EXISTS document_versions (
+    id VARCHAR(64) PRIMARY KEY,
+    document_id VARCHAR(64) NOT NULL,
+    format ENUM('docx', 'pdf', 'markdown_file') NOT NULL,
+    version_number INT NOT NULL DEFAULT 1,
+    version_tag VARCHAR(100) NOT NULL,
+    comment TEXT NULL,
+    created_by VARCHAR(64) NULL,
+    creator_name VARCHAR(255) NULL,
+    snapshot_meta JSON NULL,
+    binary_data LONGBLOB NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ver_doc_id (document_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
