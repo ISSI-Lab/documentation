@@ -494,17 +494,17 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                           {elem.label}
                           {elem.required && <span className="text-red-500 text-xs">*</span>}
                         </label>
-                        <span className="text-[11px] font-mono text-slate-400">{elem.field_type}</span>
+                        <span className="text-[13px] font-mono text-slate-400">{elem.field_type}</span>
                       </div>
 
                       {elem.placeholder && (
-                        <p className="text-[11px] text-slate-500 italic">{elem.placeholder}</p>
+                        <p className="text-[13px] text-slate-500 italic">{elem.placeholder}</p>
                       )}
 
                       {/* PURE MARKDOWN TEXT PART: Only for viewing */}
                       {elem.view_markdown && (
                         <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                          <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                          <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-500 uppercase tracking-wider">
                             <Eye className="w-3 h-3 text-blue-600" />
                             <span>Pure Markdown • Only for viewing</span>
                           </div>
@@ -525,7 +525,7 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                               <Eye className="w-3.5 h-3.5 text-blue-600" />
                               Pure Markdown (Viewing Only)
                             </span>
-                            <span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">
+                            <span className="text-[12px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">
                               View Only
                             </span>
                           </div>
@@ -541,7 +541,7 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                       ) : elem.field_type === 'interactive_field' ? (
                         <div className="space-y-3 p-3.5 bg-slate-50/60 border border-slate-200 rounded-xl">
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                            <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
                               Description (Key)
                             </span>
                             <p className="text-xs font-semibold text-slate-800">
@@ -550,7 +550,7 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                           </div>
 
                           <div className="space-y-1">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                            <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 block">
                               Editable Value (Input)
                             </span>
                             <textarea
@@ -588,14 +588,14 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                                       <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                                       Iterative Container • {containerChildren.length} Elements per Iteration Cycle
                                     </span>
-                                    <div className="text-[11px] text-blue-800 leading-relaxed mt-1 flex flex-wrap items-center gap-1.5">
+                                    <div className="text-[13px] text-blue-800 leading-relaxed mt-1 flex flex-wrap items-center gap-1.5">
                                       <span>Each iteration groups together:</span>
                                       {containerChildren.map((child) => {
                                         if (child.type === 'markdown_readonly') {
                                           return (
                                             <span
                                               key={child.id}
-                                              className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[10px] font-semibold text-slate-700 border border-slate-200"
+                                              className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[12px] font-semibold text-slate-700 border border-slate-200"
                                               title="Template View-Only Markdown"
                                             >
                                               <Eye className="w-3 h-3 text-slate-500" />
@@ -607,7 +607,7 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                                           return (
                                             <span
                                               key={child.id}
-                                              className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[10px] font-semibold text-purple-700 border border-purple-200"
+                                              className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[12px] font-semibold text-purple-700 border border-purple-200"
                                               title="Writer Editable Markdown Block"
                                             >
                                               <FileText className="w-3 h-3 text-purple-500" />
@@ -618,17 +618,17 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                                         return (
                                           <span
                                             key={child.id}
-                                            className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[10px] font-mono font-bold text-blue-900 border border-blue-200"
+                                            className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[12px] font-mono font-bold text-blue-900 border border-blue-200"
                                             title="Fixed Predefined Key"
                                           >
-                                            <span className="text-blue-500 font-sans font-normal text-[9px] uppercase">Key:</span>
+                                            <span className="text-blue-500 font-sans font-normal text-[11.5px] uppercase">Key:</span>
                                             {child.key || child.label}
                                           </span>
                                         );
                                       })}
                                     </div>
                                   </div>
-                                  <span className="text-[11px] font-bold bg-white text-blue-700 px-2.5 py-1 rounded-lg border border-blue-200 flex-shrink-0 shadow-2xs">
+                                  <span className="text-[13px] font-bold bg-white text-blue-700 px-2.5 py-1 rounded-lg border border-blue-200 flex-shrink-0 shadow-2xs">
                                     {iterations.length} {iterations.length === 1 ? 'Iteration' : 'Iterations'}
                                   </span>
                                 </div>
@@ -676,7 +676,7 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                                                       <Eye className="w-3.5 h-3.5 text-slate-500" />
                                                       {child.label || 'Reference / Instructions'}
                                                     </span>
-                                                    <span className="text-[10px] uppercase font-bold text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                                                    <span className="text-[12px] uppercase font-bold text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">
                                                       Template Read-Only
                                                     </span>
                                                   </div>
@@ -707,12 +707,12 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                                                         {child.label || 'Markdown Text'}
                                                       </span>
                                                       {child.description && (
-                                                        <span className="text-[11px] text-slate-500 italic">
+                                                        <span className="text-[13px] text-slate-500 italic">
                                                           • {child.description}
                                                         </span>
                                                       )}
                                                     </div>
-                                                    <span className="text-[10px] text-purple-600 font-semibold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                                                    <span className="text-[12px] text-purple-600 font-semibold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
                                                       Editable Markdown
                                                     </span>
                                                   </div>
@@ -756,12 +756,12 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                                                       {keyName}:
                                                     </span>
                                                     {child.description && (
-                                                      <span className="text-[11px] text-slate-500 italic">
+                                                      <span className="text-[13px] text-slate-500 italic">
                                                         {child.description}
                                                       </span>
                                                     )}
                                                   </div>
-                                                  <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+                                                  <span className="text-[12px] text-slate-400 font-medium uppercase tracking-wider">
                                                     Predefined Key
                                                   </span>
                                                 </div>
@@ -927,7 +927,7 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
               {comments.length === 0 ? (
                 <div className="py-6 text-center text-slate-400 text-xs">
                   <p>No comments or review feedback yet.</p>
-                  <p className="text-[11px] mt-1 text-slate-400">
+                  <p className="text-[13px] mt-1 text-slate-400">
                     Once submitted, the project creator can view and leave feedback here.
                   </p>
                 </div>
@@ -943,12 +943,12 @@ export const ParticipantSubmissionWorkspace: React.FC<ParticipantSubmissionWorks
                           : 'bg-emerald-50/50 border-emerald-200'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1 text-[11px]">
+                      <div className="flex items-center justify-between mb-1 text-[13px]">
                         <span className="font-bold text-slate-900 flex items-center gap-1">
                           <User className="w-3 h-3 text-slate-500" />
                           {c.user_name || 'Member'}
                           {!isMine && (
-                            <span className="text-[10px] bg-emerald-600 text-white px-1.5 py-0.2 rounded font-semibold ml-1">
+                            <span className="text-[12px] bg-emerald-600 text-white px-1.5 py-0.2 rounded font-semibold ml-1">
                               Creator / Reviewer
                             </span>
                           )}

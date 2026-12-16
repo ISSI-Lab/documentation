@@ -28,6 +28,7 @@ interface TemplateListProps {
   currentUser: User | null;
   organizations?: Organization[];
   teams?: Team[]; // compatibility alias
+  activeOrganizationId?: string | null;
   activeOrganization?: Organization | null;
   activeTeam?: Team | null; // compatibility alias
   initialFormatTab?: 'markdown' | 'latex';
@@ -54,6 +55,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   currentUser,
   organizations: propOrganizations,
   teams: propTeams,
+  activeOrganizationId,
   activeOrganization,
   activeTeam,
   initialFormatTab,
@@ -83,7 +85,17 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   const [selectedOrgId, setSelectedOrgId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const prevOrgIdRef = useRef<string | undefined>((activeOrganization || activeTeam)?.id);
+  const isAllOrgsMode = activeOrganizationId === 'all';
+  const scopedSingleOrg = !isAllOrgsMode
+    ? activeOrganization ||
+      activeTeam ||
+      (activeOrganizationId ? organizations.find((o) => o.id === activeOrganizationId) || null : null)
+    : null;
+  const isPersonalScopedMode = Boolean(
+    scopedSingleOrg &&
+      ((currentUser?.username && scopedSingleOrg.name === `${currentUser.username}_workspace`) ||
+        scopedSingleOrg.name.endsWith('_workspace'))
+  );
 
   useEffect(() => {
     if (initialFormatTab) {
@@ -92,24 +104,27 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   }, [initialFormatTab]);
 
   useEffect(() => {
-    const org = activeOrganization || activeTeam;
-    if (org?.id && prevOrgIdRef.current !== org.id) {
-      prevOrgIdRef.current = org.id;
-      setSelectedOrgId(org.id);
-      setSelectedCategory('organizations');
-    } else if (!org?.id) {
-      prevOrgIdRef.current = undefined;
+    setSelectedCategory('all');
+    setSelectedOrgId(scopedSingleOrg ? scopedSingleOrg.id : 'all');
+  }, [activeOrganizationId, scopedSingleOrg?.id]);
+
+  const canActiveWorkspaceAccessTemplate = (tpl: Template | LatexTemplate): boolean => {
+    if (!currentUser) return tpl.visibility === 'public';
+    if (isAllOrgsMode || !scopedSingleOrg) return true;
+    const tplOrgId = tpl.organization_id || tpl.team_id || null;
+    if (isPersonalScopedMode) {
+      return (
+        tpl.visibility === 'public' ||
+        tplOrgId === scopedSingleOrg.id ||
+        (!tplOrgId && tpl.created_by === currentUser.id)
+      );
     }
-  }, [activeOrganization, activeTeam]);
+    return tpl.visibility === 'public' || tplOrgId === scopedSingleOrg.id;
+  };
 
-  // Strictly enforce that when unauthenticated (!currentUser), only public templates can be seen
-  const visibleMarkdownTemplates = currentUser
-    ? templates
-    : templates.filter((t) => t.visibility === 'public');
-
-  const visibleLatexTemplates = currentUser
-    ? latexTemplates
-    : latexTemplates.filter((t) => t.visibility === 'public');
+  // Strictly enforce unauthenticated public-only AND active organization visibility
+  const visibleMarkdownTemplates = templates.filter(canActiveWorkspaceAccessTemplate);
+  const visibleLatexTemplates = latexTemplates.filter(canActiveWorkspaceAccessTemplate);
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
@@ -133,7 +148,9 @@ export const TemplateList: React.FC<TemplateListProps> = ({
 
   const publicCount = activePool.filter((t) => t.visibility === 'public').length;
   const personalCount = activePool.filter(
-    (t) => t.visibility === 'private' && !t.organization_id && !t.team_id
+    (t) =>
+      t.visibility === 'private' &&
+      (!t.organization_id && !t.team_id || (isPersonalScopedMode && (t.organization_id || t.team_id) === scopedSingleOrg?.id))
   ).length;
   const orgCount = activePool.filter(
     (t) => t.visibility === 'private' && Boolean(t.organization_id || t.team_id)
@@ -145,12 +162,21 @@ export const TemplateList: React.FC<TemplateListProps> = ({
     }
     const tplOrgId = tpl.organization_id || tpl.team_id || null;
     if (selectedCategory === 'public' && tpl.visibility !== 'public') return false;
-    if (selectedCategory === 'personal' && (tpl.visibility !== 'private' || tplOrgId !== null)) return false;
+    if (selectedCategory === 'personal') {
+      const isPersonalTpl =
+        tpl.visibility === 'private' &&
+        (!tplOrgId || (isPersonalScopedMode && scopedSingleOrg && tplOrgId === scopedSingleOrg.id));
+      if (!isPersonalTpl) return false;
+    }
     if (selectedCategory === 'organizations') {
       if (tpl.visibility !== 'private' || !tplOrgId) return false;
-      if (selectedOrgId !== 'all' && tplOrgId !== selectedOrgId) return false;
+      if (!isAllOrgsMode && scopedSingleOrg) {
+        if (tplOrgId !== scopedSingleOrg.id) return false;
+      } else if (selectedOrgId !== 'all' && tplOrgId !== selectedOrgId) {
+        return false;
+      }
     }
-    if (selectedCategory === 'all') {
+    if (selectedCategory === 'all' && isAllOrgsMode) {
       if (selectedOrgId !== 'all' && tplOrgId !== selectedOrgId && tpl.visibility === 'private' && tplOrgId !== null) {
         return false;
       }
@@ -192,28 +218,48 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Public Template Pool Hero Banner (Shown when not logged in) */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Slim Public Template Pool Banner (Shown when not logged in) */}
       {!currentUser && (
-        <div className="bg-slate-900 text-white p-6 sm:p-8 mb-8 border border-slate-700 shadow-sm relative overflow-hidden">
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <span className="px-2.5 py-0.5 bg-blue-900/60 text-blue-300 text-xs font-bold border border-blue-700/60 inline-flex items-center gap-1.5 mb-3">
-                <Globe className="w-3.5 h-3.5 text-blue-400" /> Public Document Template Pool
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                Public Document Templates & Architectural Blueprints
-              </h2>
-              <p className="text-slate-300 text-sm mt-2 max-w-2xl leading-relaxed">
-                Explore our public pool of Markdown and LaTeX document templates. Private personal and organization templates are associated with your user account and become available after you sign in.
+        <div
+          data-testid="site-home-banner"
+          className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 mb-5 border border-slate-700/80 shadow-md relative overflow-hidden"
+        >
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                  Public Document Templates & Architectural Blueprints
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 text-[12px] font-medium border border-blue-400/30 inline-flex items-center gap-1">
+                  <Globe className="w-3 h-3 text-blue-300" /> Public Document Template Pool
+                </span>
+              </div>
+              <p className="text-slate-300 text-xs mt-0.5 max-w-2xl">
+                Explore public Markdown and LaTeX document blueprints. Sign in to access personal and organization templates.
               </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+              <div className="inline-flex items-center divide-x divide-white/15 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5">
+                <span className="inline-flex items-center gap-1.5 pr-3 text-slate-200 font-medium">
+                  <FileText className="w-3.5 h-3.5 text-blue-300" />
+                  <span>Markdown</span>
+                  <strong className="text-white font-bold">{visibleMarkdownTemplates.length}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 pl-3 text-slate-200 font-medium">
+                  <FileCode className="w-3.5 h-3.5 text-indigo-300" />
+                  <span>LaTeX</span>
+                  <strong className="text-white font-bold">{visibleLatexTemplates.length}</strong>
+                </span>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* Header section with Create New Template Action */}
-      <div className="sm:flex sm:items-center sm:justify-between pb-6 border-b border-slate-300 mb-6">
+      <div className="sm:flex sm:items-center sm:justify-between pb-4 border-b border-slate-300 mb-5">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <ListTree className="w-7 h-7 text-indigo-600" />
@@ -348,7 +394,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
               <span>Public Pool ({publicCount})</span>
             </button>
 
-            {currentUser && (
+            {currentUser && (isAllOrgsMode || isPersonalScopedMode) && (
               <button
                 type="button"
                 onClick={() => {
@@ -366,13 +412,13 @@ export const TemplateList: React.FC<TemplateListProps> = ({
               </button>
             )}
 
-            {currentUser && (
+            {currentUser && (isAllOrgsMode || (!isPersonalScopedMode && scopedSingleOrg)) && (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedCategory('organizations');
-                  if (organizations.length > 0 && selectedOrgId === 'all') {
-                    setSelectedOrgId('all');
+                  if (!isAllOrgsMode && scopedSingleOrg) {
+                    setSelectedOrgId(scopedSingleOrg.id);
                   }
                 }}
                 className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
@@ -382,14 +428,18 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                <span>Organization Templates ({orgCount})</span>
+                <span>
+                  {!isAllOrgsMode && scopedSingleOrg
+                    ? `${scopedSingleOrg.name} (${orgCount})`
+                    : `Organization Templates (${orgCount})`}
+                </span>
               </button>
             )}
           </div>
 
           {/* Search input */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
@@ -404,8 +454,8 @@ export const TemplateList: React.FC<TemplateListProps> = ({
           </div>
         </div>
 
-        {/* Sub-Tabs: Each Organization Selector */}
-        {currentUser && (selectedCategory === 'organizations' || selectedCategory === 'all') && organizations.length > 0 && (
+        {/* Sub-Tabs: Each Organization Selector (Shown only in All Organizations mode) */}
+        {currentUser && isAllOrgsMode && (selectedCategory === 'organizations' || selectedCategory === 'all') && organizations.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-200">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1 mr-1">
               <Building2 className="w-3.5 h-3.5 text-indigo-600" /> Organizations:
@@ -440,7 +490,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                   >
                     <span>{t.name}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded ${
+                      className={`text-[12px] px-1.5 py-0.2 rounded ${
                         selectedOrgId === t.id
                           ? 'bg-indigo-200 text-indigo-900 font-semibold'
                           : 'bg-slate-100 text-slate-600'
@@ -533,14 +583,14 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">
+                            <span className="inline-flex items-center px-2 py-0.5 text-[12px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">
                               {tpl.category || 'LaTeX'}
                             </span>
-                            <span className="inline-flex items-center uppercase px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded">
+                            <span className="inline-flex items-center uppercase px-2 py-0.5 text-[12px] font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded">
                               {tpl.compiler || 'pdflatex'}
                             </span>
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold border rounded ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold border rounded ${
                                 isPublic
                                   ? 'bg-blue-50 text-blue-700 border-blue-300'
                                   : isPersonal
@@ -563,7 +613,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                               )}
                             </span>
                             {(tpl.creator_name || tpl.creator_username) && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 rounded">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[12px] font-medium bg-slate-100 text-slate-600 border border-slate-200 rounded">
                                 <UserIcon className="w-2.5 h-2.5 text-slate-500" />
                                 {tpl.creator_name || tpl.creator_username}
                               </span>
@@ -586,7 +636,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                         {tpl.tags.map((t) => (
                           <span
                             key={t}
-                            className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 border border-slate-200 rounded"
+                            className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 border border-slate-200 rounded"
                           >
                             #{t}
                           </span>
@@ -598,7 +648,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                     <div className="mt-5">
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                         <span>Bundled Source Files</span>
-                        <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 font-bold text-[10px] border border-indigo-200 rounded">
+                        <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 font-bold text-[12px] border border-indigo-200 rounded">
                           {files.length} files
                         </span>
                       </div>
@@ -608,18 +658,18 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                             key={f.path || idx}
                             className="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 border border-slate-200 rounded font-mono"
                           >
-                            <span className="truncate text-slate-700 text-[11px] max-w-[200px]">
+                            <span className="truncate text-slate-700 text-[13px] max-w-[200px]">
                               {f.path}
                             </span>
                             {f.is_main && (
-                              <span className="text-[9px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 font-bold uppercase rounded">
+                              <span className="text-[11.5px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 font-bold uppercase rounded">
                                 Root
                               </span>
                             )}
                           </div>
                         ))}
                         {files.length > 4 && (
-                          <p className="text-[10px] text-slate-400 italic text-center pt-0.5">
+                          <p className="text-[12px] text-slate-400 italic text-center pt-0.5">
                             +{files.length - 4} more files...
                           </p>
                         )}
@@ -664,7 +714,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                           )}
                         </>
                       ) : (
-                        <span className="text-[10px] text-slate-400 italic">Read-only</span>
+                        <span className="text-[12px] text-slate-400 italic">Read-only</span>
                       )}
                     </div>
 
@@ -751,11 +801,11 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded">
+                          <span className="inline-flex items-center px-2 py-0.5 text-[12px] font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded">
                             {template.category || 'General'}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold border rounded ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold border rounded ${
                               isPublic
                                 ? 'bg-blue-50 text-blue-700 border-blue-300'
                                 : isPersonal
@@ -778,7 +828,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                             )}
                           </span>
                           {(template.creator_name || template.creator_username) && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 rounded">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[12px] font-medium bg-slate-100 text-slate-600 border border-slate-200 rounded">
                               <UserIcon className="w-2.5 h-2.5 text-slate-500" />
                               {template.creator_name || template.creator_username}
                             </span>
@@ -802,7 +852,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                       {template.tags.map((t) => (
                         <span
                           key={t}
-                          className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 border border-slate-200 rounded"
+                          className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 border border-slate-200 rounded"
                         >
                           #{t}
                         </span>
@@ -814,7 +864,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                   <div className="mt-5">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                       <span>Configured Sections</span>
-                      <span className="bg-blue-50 text-blue-700 px-2 py-0.5 font-bold text-[10px] border border-blue-200 rounded">
+                      <span className="bg-blue-50 text-blue-700 px-2 py-0.5 font-bold text-[12px] border border-blue-200 rounded">
                         {elements.length} items
                       </span>
                     </div>
@@ -828,13 +878,13 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                           <span className="truncate font-medium text-slate-700 max-w-[170px]">
                             {elem.label}
                           </span>
-                          <span className="text-[10px] px-1.5 py-0.5 bg-slate-200 text-slate-600 font-mono rounded">
+                          <span className="text-[12px] px-1.5 py-0.5 bg-slate-200 text-slate-600 font-mono rounded">
                             {elem.field_type}
                           </span>
                         </div>
                       ))}
                       {elements.length > 4 && (
-                        <p className="text-[10px] text-slate-400 italic text-center pt-0.5">
+                        <p className="text-[12px] text-slate-400 italic text-center pt-0.5">
                           +{elements.length - 4} more sections...
                         </p>
                       )}
@@ -875,7 +925,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                         </button>
                       </>
                     ) : (
-                      <span className="text-[10px] text-slate-400 italic">Read-only</span>
+                      <span className="text-[12px] text-slate-400 italic">Read-only</span>
                     )}
                   </div>
 

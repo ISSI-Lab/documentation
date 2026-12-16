@@ -230,7 +230,7 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
             {pagesData.length > 0 ? `${pagesData.length} ${pagesData.length === 1 ? 'Page' : 'Pages'}` : 'PDF'}
           </span>
           <span className="text-slate-300">|</span>
-          <span className="text-[11px] text-slate-500 hidden sm:inline">
+          <span className="text-[13px] text-slate-500 hidden sm:inline">
             Click text &amp; click <strong>&#x25C0;</strong> (or double click) to jump to source
           </span>
         </div>
@@ -259,7 +259,7 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
             </button>
             <button
               onClick={resetZoom}
-              className="px-1.5 py-0.5 text-[11px] font-mono text-slate-700 hover:bg-slate-100 rounded"
+              className="px-1.5 py-0.5 text-[13px] font-mono text-slate-700 hover:bg-slate-100 rounded"
               title="Reset Zoom to 100%"
             >
               {Math.round(scale * 100)}%
@@ -342,7 +342,7 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
                       <div className="relative flex items-center justify-center">
                         <span className="absolute w-5 h-5 rounded-full bg-indigo-500/30 animate-ping" />
                         <span className="w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-white shadow-md flex items-center justify-center" />
-                        <span className="absolute left-4 px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/90 text-white rounded whitespace-nowrap shadow-sm pointer-events-none">
+                        <span className="absolute left-4 px-1.5 py-0.5 text-[12px] font-bold bg-slate-900/90 text-white rounded whitespace-nowrap shadow-sm pointer-events-none">
                           PDF ({Math.round(selectedPoint.x)}, {Math.round(selectedPoint.y)})
                         </span>
                       </div>
@@ -361,7 +361,7 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
                         height: `${Math.max(highlightTarget.height * scale, 16)}px`,
                       }}
                     >
-                      <div className="absolute -top-5 left-0 px-1.5 py-0.2 bg-amber-600 text-white text-[10px] font-bold rounded shadow-sm whitespace-nowrap">
+                      <div className="absolute -top-5 left-0 px-1.5 py-0.2 bg-amber-600 text-white text-[12px] font-bold rounded shadow-sm whitespace-nowrap">
                         Line Highlight
                       </div>
                     </div>
@@ -369,7 +369,7 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
                 </div>
 
                 {/* Page Number Badge */}
-                <div className="absolute bottom-2 right-2 px-1.5 py-0.5 text-[10px] bg-slate-800/60 text-white rounded font-mono select-none pointer-events-none">
+                <div className="absolute bottom-2 right-2 px-1.5 py-0.5 text-[12px] bg-slate-800/60 text-white rounded font-mono select-none pointer-events-none">
                   Page {page.pageNumber}
                 </div>
               </div>

@@ -182,7 +182,7 @@ export const CopyTemplateModal: React.FC<CopyTemplateModalProps> = ({
 
             {/* Source Template Card */}
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
+              <div className="flex items-center justify-between text-[13px] text-slate-500 font-semibold uppercase tracking-wider">
                 <span>Source {'template_files' in template ? 'LaTeX ' : ''}Template Blueprint</span>
                 <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-mono border border-indigo-200">
                   {'template_files' in template
@@ -230,7 +230,7 @@ export const CopyTemplateModal: React.FC<CopyTemplateModalProps> = ({
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
+              <p className="mt-1 text-[13px] text-slate-500 flex items-center gap-1">
                 <Crown className="w-3 h-3 text-amber-500 shrink-0" />
                 Only organizations you created are eligible to receive copies.
               </p>
@@ -253,7 +253,7 @@ export const CopyTemplateModal: React.FC<CopyTemplateModalProps> = ({
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 required
               />
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[13px] text-slate-500">
                 You can retain the original title or customize it for the new organization.
               </p>
             </div>

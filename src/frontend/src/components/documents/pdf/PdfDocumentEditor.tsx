@@ -572,7 +572,7 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
           </button>
 
           <div className="flex items-center gap-2 min-w-0 flex-1 max-w-xl">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-rose-700 text-white uppercase tracking-wider flex-shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold bg-rose-700 text-white uppercase tracking-wider flex-shrink-0">
               <FileText className="w-3 h-3" />
               PDF
             </span>
@@ -590,7 +590,7 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
           </div>
 
           <span
-            className={`hidden md:inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 border ${
+            className={`hidden md:inline-flex items-center gap-1 text-[13px] font-bold px-2.5 py-1 border ${
               isPersonalWorkspace
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                 : 'bg-indigo-50 text-indigo-800 border-indigo-300'
@@ -612,12 +612,12 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {lastSavedAt && !dirty && (
-            <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+            <span className="text-[13px] text-emerald-700 font-medium flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> Saved {lastSavedAt}
             </span>
           )}
           {dirty && canEdit && (
-            <span className="text-[11px] text-amber-700 font-semibold">Unsaved edits</span>
+            <span className="text-[13px] text-amber-700 font-semibold">Unsaved edits</span>
           )}
 
           {onOpenMoveWorkspace && (
@@ -898,19 +898,19 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
                     >
                       Page {idx + 1}{' '}
                       {dir.originalPageIndex !== idx && (
-                        <span className="text-[10px] text-slate-400 font-normal">
+                        <span className="text-[12px] text-slate-400 font-normal">
                           (orig #{dir.originalPageIndex + 1})
                         </span>
                       )}
                     </button>
                     {dir.rotation > 0 && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-amber-100 text-amber-800">
+                      <span className="text-[12px] font-semibold px-1.5 py-0.5 bg-amber-100 text-amber-800">
                         {dir.rotation}°
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between text-[13px] text-slate-500">
                     <span>{countOnPage} annotations</span>
                     {canEdit && (
                       <div className="flex items-center gap-1">
@@ -1112,7 +1112,7 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
                               }`}
                             >
                               {canEdit && isSel && (
-                                <div className="bg-blue-600 text-white text-[9px] px-1.5 py-0.5 flex items-center justify-between cursor-move">
+                                <div className="bg-blue-600 text-white text-[11.5px] px-1.5 py-0.5 flex items-center justify-between cursor-move">
                                   <span>Drag</span>
                                   <button
                                     type="button"
@@ -1170,7 +1170,7 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
                               isSel ? 'ring-2 ring-blue-600' : ''
                             }`}
                           >
-                            <div className="bg-amber-300/80 px-2 py-1 text-[10px] font-bold text-amber-950 flex items-center justify-between cursor-move">
+                            <div className="bg-amber-300/80 px-2 py-1 text-[12px] font-bold text-amber-950 flex items-center justify-between cursor-move">
                               <span className="truncate">{item.author || 'Note'}</span>
                               {canEdit && (
                                 <button
@@ -1201,7 +1201,7 @@ export const PdfDocumentEditor: React.FC<PdfDocumentEditorProps> = ({
       </div>
 
       {/* Footer Status Bar */}
-      <footer className="bg-white border-t border-slate-300 px-4 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
+      <footer className="bg-white border-t border-slate-300 px-4 py-1.5 flex items-center justify-between text-[13px] text-slate-600">
         <div className="flex items-center gap-4">
           <span>
             <strong>{annotations.pages.length}</strong> active pages

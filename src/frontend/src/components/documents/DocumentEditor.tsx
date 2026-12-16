@@ -732,7 +732,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Outline & Hierarchy
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-[13px] font-medium text-slate-500">
                   {Object.values(elementsData).filter(Boolean).length} / {elementsList.length}
                 </span>
               </div>
@@ -765,7 +765,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         {level > 1 && <span className="text-slate-400 font-mono mr-1">↳</span>}
                         {elem.label}
                       </span>
-                      {elem.required && <span className="text-red-500 text-[10px]">*</span>}
+                      {elem.required && <span className="text-red-500 text-[12px]">*</span>}
                     </button>
                   );
                 })}
@@ -774,7 +774,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               {/* Document Meta fields */}
               <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  <label className="block text-[13px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                     Author
                   </label>
                   <input
@@ -787,7 +787,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  <label className="block text-[13px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                     Tags
                   </label>
                   <input
@@ -802,15 +802,15 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 {/* Collaboration & Document Type */}
                 <div className="pt-2 border-t border-slate-100">
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                    <label className="text-[13px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-blue-600" /> Collaboration Type
                     </label>
                     {isIndividualProject ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 font-medium">
+                      <span className="inline-flex items-center gap-0.5 text-[12px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 font-medium">
                         <Lock className="w-2.5 h-2.5" /> Individual Project
                       </span>
                     ) : !isCreator ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 font-medium">
+                      <span className="inline-flex items-center gap-0.5 text-[12px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 font-medium">
                         <Lock className="w-2.5 h-2.5" /> Creator Only
                       </span>
                     ) : null}
@@ -832,12 +832,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                           <span className="w-2 h-2 rounded-full bg-blue-600"></span>
                         )}
                         {isIndividualProject && (
-                          <span className="text-[9px] bg-slate-200 text-slate-600 px-1 py-0.2 rounded font-semibold">
+                          <span className="text-[11.5px] bg-slate-200 text-slate-600 px-1 py-0.2 rounded font-semibold">
                             Unavailable
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-slate-500 font-normal mt-0.5">
+                      <p className="text-[12px] text-slate-500 font-normal mt-0.5">
                         {isIndividualProject
                           ? 'Unavailable: Only personal docs allowed for individual projects'
                           : 'Shared editing (team submission)'}
@@ -860,7 +860,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                           <span className="w-2 h-2 rounded-full bg-purple-600"></span>
                         )}
                       </div>
-                      <p className="text-[10px] text-slate-500 font-normal mt-0.5">
+                      <p className="text-[12px] text-slate-500 font-normal mt-0.5">
                         {isIndividualProject
                           ? 'Individual per-person doc & submissions (Required)'
                           : 'Individual per-person doc & submissions'}
@@ -868,11 +868,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     </button>
                   </div>
                   {isIndividualProject ? (
-                    <p className="text-[10px] text-amber-700 mt-1 px-1 italic">
+                    <p className="text-[12px] text-amber-700 mt-1 px-1 italic">
                       This project assigns tasks to individuals. All documents under it are personal deliverables.
                     </p>
                   ) : !isCreator ? (
-                    <p className="text-[10px] text-amber-700 mt-1 px-1 italic">
+                    <p className="text-[12px] text-amber-700 mt-1 px-1 italic">
                       Only the document creator can change collaboration type or toggle submissions.
                     </p>
                   ) : null}
@@ -901,7 +901,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         </span>
                         {!isCreator && <Lock className="w-3 h-3 text-amber-600 ml-1" />}
                       </div>
-                      <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+                      <p className="text-[12px] text-slate-500 mt-0.5 leading-tight">
                         {documentType === 'personal'
                           ? 'Individual submissions tracked per person for creator review.'
                           : 'Team submissions tracked per squad for creator review.'}
@@ -909,7 +909,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     </div>
                   </label>
                   {!isCreator && (
-                    <p className="text-[10px] text-amber-700 mt-1 px-1 italic">
+                    <p className="text-[12px] text-amber-700 mt-1 px-1 italic">
                       Only the document creator can change collaboration type or toggle submissions.
                     </p>
                   )}
@@ -944,7 +944,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                          className={`text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                             level === 1
                               ? 'bg-blue-50 text-blue-700'
                               : level === 2
@@ -967,7 +967,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         </p>
                       )}
                     </div>
-                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                    <span className="text-[12px] uppercase font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600">
                       {elem.field_type}
                     </span>
                   </div>
@@ -975,7 +975,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                   {/* PURE MARKDOWN TEXT PART: Only for viewing */}
                   {elem.view_markdown && (
                     <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-500 uppercase tracking-wider">
                         <Eye className="w-3.5 h-3.5 text-blue-600" />
                         <span>Pure Markdown • Only for viewing</span>
                       </div>
@@ -996,7 +996,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                           <Eye className="w-4 h-4 text-blue-600" />
                           Pure Markdown Text (Viewing Only)
                         </span>
-                        <span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">
+                        <span className="text-[12px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">
                           View Only
                         </span>
                       </div>
@@ -1016,7 +1016,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     <div className="space-y-3 p-4 bg-slate-50/60 border border-slate-200 rounded-xl">
                       {/* Portion that can be put description */}
                       <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                        <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                           Description (Key)
                         </span>
                         <p className="text-xs font-semibold text-slate-800">
@@ -1026,7 +1026,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
                       {/* Input (editing) part */}
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 block">
                           Editable Value (Input)
                         </span>
                         <textarea
@@ -1068,14 +1068,14 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                                   <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                                   Iterative Container • {containerChildren.length} Elements per Iteration Cycle
                                 </span>
-                                <div className="text-[11px] text-blue-800 leading-relaxed mt-1 flex flex-wrap items-center gap-1.5">
+                                <div className="text-[13px] text-blue-800 leading-relaxed mt-1 flex flex-wrap items-center gap-1.5">
                                   <span>Each iteration groups together:</span>
                                   {containerChildren.map((child) => {
                                     if (child.type === 'markdown_readonly') {
                                       return (
                                         <span
                                           key={child.id}
-                                          className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[10px] font-semibold text-slate-700 border border-slate-200"
+                                          className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[12px] font-semibold text-slate-700 border border-slate-200"
                                           title="Template View-Only Markdown"
                                         >
                                           <Eye className="w-3 h-3 text-slate-500" />
@@ -1087,7 +1087,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                                       return (
                                         <span
                                           key={child.id}
-                                          className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[10px] font-semibold text-purple-700 border border-purple-200"
+                                          className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[12px] font-semibold text-purple-700 border border-purple-200"
                                           title="Writer Editable Markdown Block"
                                         >
                                           <FileText className="w-3 h-3 text-purple-500" />
@@ -1099,17 +1099,17 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                                     return (
                                       <span
                                         key={child.id}
-                                        className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[10px] font-mono font-bold text-blue-900 border border-blue-200"
+                                        className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded text-[12px] font-mono font-bold text-blue-900 border border-blue-200"
                                         title="Fixed Predefined Key"
                                       >
-                                        <span className="text-blue-500 font-sans font-normal text-[9px] uppercase">Key:</span>
+                                        <span className="text-blue-500 font-sans font-normal text-[11.5px] uppercase">Key:</span>
                                         {child.key || child.label}
                                       </span>
                                     );
                                   })}
                                 </div>
                               </div>
-                              <span className="text-[11px] font-bold bg-white text-blue-700 px-2.5 py-1 rounded-lg border border-blue-200 flex-shrink-0 shadow-2xs">
+                              <span className="text-[13px] font-bold bg-white text-blue-700 px-2.5 py-1 rounded-lg border border-blue-200 flex-shrink-0 shadow-2xs">
                                 {iterations.length} {iterations.length === 1 ? 'Iteration' : 'Iterations'}
                               </span>
                             </div>
@@ -1157,7 +1157,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                                                   <Eye className="w-3.5 h-3.5 text-slate-500" />
                                                   {child.label || 'Reference / Instructions'}
                                                 </span>
-                                                <span className="text-[10px] uppercase font-bold text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                                                <span className="text-[12px] uppercase font-bold text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">
                                                   Template Read-Only
                                                 </span>
                                               </div>
@@ -1188,12 +1188,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                                                     {child.label || 'Markdown Text'}
                                                   </span>
                                                   {child.description && (
-                                                    <span className="text-[11px] text-slate-500 italic">
+                                                    <span className="text-[13px] text-slate-500 italic">
                                                       • {child.description}
                                                     </span>
                                                   )}
                                                 </div>
-                                                <span className="text-[10px] text-purple-600 font-semibold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                                                <span className="text-[12px] text-purple-600 font-semibold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
                                                   Editable Markdown
                                                 </span>
                                               </div>
@@ -1236,12 +1236,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                                                   {keyName}:
                                                 </span>
                                                 {child.description && (
-                                                  <span className="text-[11px] text-slate-500 italic">
+                                                  <span className="text-[13px] text-slate-500 italic">
                                                     {child.description}
                                                   </span>
                                                 )}
                                               </div>
-                                              <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+                                              <span className="text-[12px] text-slate-400 font-medium uppercase tracking-wider">
                                                 Predefined Key
                                               </span>
                                             </div>
@@ -1391,7 +1391,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                   {/* Code Field */}
                   {elem.field_type === 'code' && (
                     <div className="rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
-                      <div className="bg-slate-900 px-3 py-1 text-[11px] text-slate-400 font-mono border-b border-slate-800">
+                      <div className="bg-slate-900 px-3 py-1 text-[13px] text-slate-400 font-mono border-b border-slate-800">
                         Code Snippet Block
                       </div>
                       <textarea
@@ -1414,7 +1414,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         placeholder="- [ ] Task 1&#10;- [ ] Task 2"
                         className="w-full p-3 font-mono text-xs border border-slate-300 rounded-lg text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
                       />
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[13px] text-slate-400">
                         Format as <code>- [ ] Task</code> or <code>- [x] Completed task</code>.
                       </p>
                     </div>

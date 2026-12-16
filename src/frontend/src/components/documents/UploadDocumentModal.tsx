@@ -230,7 +230,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                 <div className="text-sm font-bold text-slate-900">{selectedFile.name}</div>
                 <div className="flex items-center justify-center gap-2">
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 border ${detectedInfo.badgeClass}`}>
+                  <span className={`text-[13px] font-bold px-2.5 py-0.5 border ${detectedInfo.badgeClass}`}>
                     {detectedInfo.label}
                   </span>
                   <span className="text-xs text-slate-500">
@@ -245,7 +245,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                 <div className="text-xs font-bold text-slate-800">
                   Drag &amp; drop a document here, or click to browse
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[11px]">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[13px]">
                   <span className="px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
                     MS Word (.docx)
                   </span>

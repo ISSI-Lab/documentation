@@ -76,7 +76,7 @@ export const CreateOrganizationPage: React.FC<CreateOrganizationPageProps> = ({
               <Crown className="w-3.5 h-3.5 text-amber-300" />
               <span>Organization Creator Authority</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Create a New Organization
             </h1>
             <p className="mt-2 text-sm text-indigo-200/90 leading-relaxed">

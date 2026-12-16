@@ -227,8 +227,12 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   };
 
   useEffect(() => {
-    const currentPropOrgId = activeOrganizationId || activeTeamId;
-    if (currentPropOrgId) {
+    const currentPropOrgId = activeOrganizationId || activeTeamId || null;
+    if (currentPropOrgId === 'all') {
+      setSelectedOrgId('all');
+      setSelectedCategory('recent');
+      setSelectedProjectId('all');
+    } else if (currentPropOrgId) {
       setSelectedOrgId(currentPropOrgId);
       setSelectedCategory('organizations');
       setSelectedProjectId('all');
@@ -241,18 +245,46 @@ export const DocumentList: React.FC<DocumentListProps> = ({
     }
   }, [activeProjectId]);
 
-  const personalOrgId = organizations.find((o) => o.name === `${currentUser?.username}_workspace`)?.id || null;
+  const personalOrgId =
+    organizations.find(
+      (o) =>
+        (currentUser?.username && o.name === `${currentUser.username}_workspace`) ||
+        o.name.endsWith('_workspace')
+    )?.id || null;
+
+  const currentWorkspaceOrgId = activeOrganizationId || activeTeamId || personalOrgId || null;
+  const isAllOrgsMode = currentWorkspaceOrgId === 'all';
+  const scopedSingleOrg =
+    !isAllOrgsMode && currentWorkspaceOrgId
+      ? organizations.find((o) => o.id === currentWorkspaceOrgId) || null
+      : null;
+  const isPersonalScopedMode = Boolean(
+    scopedSingleOrg &&
+      ((currentUser?.username && scopedSingleOrg.name === `${currentUser.username}_workspace`) ||
+        scopedSingleOrg.name.endsWith('_workspace'))
+  );
+
   const isPersonalDoc = (doc: Document) => {
     const docOrg = doc.organization_id || doc.team_id || null;
     return (
       docOrg === null ||
       (personalOrgId !== null && docOrg === personalOrgId) ||
-      (doc.document_type === 'personal' && doc.created_by === currentUser?.id)
+      (doc.document_type === 'personal' && doc.created_by === currentUser?.id && !docOrg)
     );
   };
 
-  const personalCount = documents.filter(isPersonalDoc).length;
-  const orgCount = documents.filter((d) => Boolean(d.organization_id || d.team_id)).length;
+  // Base document set allowed under active workspace selection
+  const workspaceDocuments = documents.filter((doc) => {
+    if (isAllOrgsMode || !scopedSingleOrg) return true;
+    const docOrgId = doc.organization_id || doc.team_id || null;
+    if (isPersonalScopedMode) {
+      return docOrgId === scopedSingleOrg.id || (docOrgId === null && doc.created_by === currentUser?.id);
+    }
+    return docOrgId === scopedSingleOrg.id;
+  });
+
+  const personalCount = workspaceDocuments.filter(isPersonalDoc).length;
+  const orgCount = workspaceDocuments.filter((d) => Boolean(d.organization_id || d.team_id)).length;
 
   const getOrganizationName = (orgId: string | null) => {
     if (!orgId) return null;
@@ -268,7 +300,13 @@ export const DocumentList: React.FC<DocumentListProps> = ({
 
   // Projects available based on current scope & organization
   const filteredProjectOptions = projects.filter((p) => {
-    const pOrgId = p.organization_id || p.team_id;
+    const pOrgId = p.organization_id || p.team_id || null;
+    if (!isAllOrgsMode && scopedSingleOrg) {
+      if (isPersonalScopedMode) {
+        return pOrgId === scopedSingleOrg.id || (pOrgId === null && p.created_by === currentUser?.id);
+      }
+      return pOrgId === scopedSingleOrg.id;
+    }
     if (selectedCategory === 'personal') {
       return !pOrgId || (personalOrgId && pOrgId === personalOrgId);
     }
@@ -324,7 +362,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   };
 
   // Filter documents
-  const filtered = documents
+  const filtered = workspaceDocuments
     .filter((doc) => {
       const docOrgId = doc.organization_id || doc.team_id || null;
 
@@ -354,28 +392,30 @@ export const DocumentList: React.FC<DocumentListProps> = ({
         }
       }
 
-      // 1. Scope category filter
-      if (selectedCategory === 'personal') {
-        if (!isPersonalDoc(doc)) return false;
-      } else if (selectedCategory === 'organizations') {
-        if (selectedOrgId !== 'all') {
-          if (docOrgId !== selectedOrgId) {
-            if (personalOrgId && selectedOrgId === personalOrgId && docOrgId === null && doc.created_by === currentUser?.id) {
-              // allowed
-            } else {
-              return false;
+      // 1. Scope category filter (Only active when viewing All Organizations)
+      if (isAllOrgsMode) {
+        if (selectedCategory === 'personal') {
+          if (!isPersonalDoc(doc)) return false;
+        } else if (selectedCategory === 'organizations') {
+          if (selectedOrgId !== 'all') {
+            if (docOrgId !== selectedOrgId) {
+              if (personalOrgId && selectedOrgId === personalOrgId && docOrgId === null && doc.created_by === currentUser?.id) {
+                // allowed
+              } else {
+                return false;
+              }
             }
+          } else if (!docOrgId) {
+            return false;
           }
-        } else if (!docOrgId) {
-          return false;
-        }
-      } else if (selectedCategory === 'recent') {
-        if (selectedOrgId !== 'all') {
-          if (docOrgId !== selectedOrgId) {
-            if (personalOrgId && selectedOrgId === personalOrgId && docOrgId === null && doc.created_by === currentUser?.id) {
-              // allowed
-            } else {
-              return false;
+        } else if (selectedCategory === 'recent') {
+          if (selectedOrgId !== 'all') {
+            if (docOrgId !== selectedOrgId) {
+              if (personalOrgId && selectedOrgId === personalOrgId && docOrgId === null && doc.created_by === currentUser?.id) {
+                // allowed
+              } else {
+                return false;
+              }
             }
           }
         }
@@ -496,61 +536,80 @@ export const DocumentList: React.FC<DocumentListProps> = ({
         </div>
       </div>
 
-      {/* Scope Category Bar: Recent vs Personal vs Organization */}
+      {/* Scope Category Bar */}
       <div className="space-y-4 mb-6 w-full">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 w-full">
-          {/* Category Tabs (Material UI ToggleButtonGroup style) */}
-          <div className="inline-flex rounded-md border border-slate-300 bg-white divide-x divide-slate-200 shadow-sm overflow-hidden w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('recent');
-                setSelectedOrgId('all');
-                setSelectedProjectId('all');
-              }}
-              className={`px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
-                selectedCategory === 'recent'
-                  ? 'bg-blue-50 text-blue-900 font-bold shadow-inner'
-                  : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span>Recent ({documents.length})</span>
-            </button>
+          {isAllOrgsMode ? (
+            <div className="inline-flex rounded-md border border-slate-300 bg-white divide-x divide-slate-200 shadow-sm overflow-hidden w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('recent');
+                  setSelectedOrgId('all');
+                  setSelectedProjectId('all');
+                }}
+                className={`px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
+                  selectedCategory === 'recent'
+                    ? 'bg-blue-50 text-blue-900 font-bold shadow-inner'
+                    : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>All Documents ({workspaceDocuments.length})</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('personal');
-                setSelectedOrgId('all');
-                setSelectedProjectId('all');
-              }}
-              className={`px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
-                selectedCategory === 'personal'
-                  ? 'bg-emerald-50 text-emerald-900 font-bold shadow-inner'
-                  : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Personal Documents ({personalCount})</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('personal');
+                  setSelectedOrgId('all');
+                  setSelectedProjectId('all');
+                }}
+                className={`px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
+                  selectedCategory === 'personal'
+                    ? 'bg-emerald-50 text-emerald-900 font-bold shadow-inner'
+                    : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Personal Documents ({personalCount})</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('organizations');
-                setSelectedProjectId('all');
-              }}
-              className={`px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
-                selectedCategory === 'organizations'
-                  ? 'bg-indigo-50 text-indigo-900 font-bold shadow-inner'
-                  : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span>Organization Documents ({orgCount})</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('organizations');
+                  setSelectedProjectId('all');
+                }}
+                className={`px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
+                  selectedCategory === 'organizations'
+                    ? 'bg-indigo-50 text-indigo-900 font-bold shadow-inner'
+                    : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span>Organization Documents ({orgCount})</span>
+              </button>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-300 shadow-2xs text-xs font-medium text-slate-700">
+              {isPersonalScopedMode ? (
+                <>
+                  <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Personal Workspace:</span>
+                  <strong className="text-slate-900">{scopedSingleOrg?.name}</strong>
+                  <span className="text-slate-400">({workspaceDocuments.length} docs)</span>
+                </>
+              ) : (
+                <>
+                  <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Organization Workspace:</span>
+                  <strong className="text-slate-900">{scopedSingleOrg?.name}</strong>
+                  <span className="text-slate-400">({workspaceDocuments.length} docs)</span>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Search */}
           <div className="relative flex-1 max-w-md w-full">
@@ -573,8 +632,8 @@ export const DocumentList: React.FC<DocumentListProps> = ({
           <span>Filters:</span>
         </div>
 
-        {/* Organization Dropdown Filter (Shown in Organization Documents tab) */}
-        {selectedCategory === 'organizations' && organizations.length > 0 && (
+        {/* Organization Dropdown Filter (Shown only in All Organizations mode) */}
+        {isAllOrgsMode && selectedCategory === 'organizations' && organizations.length > 0 && (
           <div className="flex items-center space-x-1.5">
             <Building2 className="w-3.5 h-3.5 text-indigo-600" />
             <select
@@ -796,7 +855,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                     {/* Status badge (Template Markdown documents only) */}
                     {(!doc.format || doc.format === 'markdown') && (
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${getStatusBadge(
+                        className={`text-[12px] font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${getStatusBadge(
                           doc.status
                         )}`}
                       >
@@ -807,13 +866,13 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                     {/* Format badge */}
                     {doc.format === 'latex' ? (
                       <>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-indigo-50 text-indigo-700 border-indigo-300">
+                        <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-indigo-50 text-indigo-700 border-indigo-300">
                           <FileCode className="w-2.5 h-2.5 text-indigo-600" /> LaTeX
                         </span>
                         {/* Version Tag Badge for LaTeX Documents */}
                         <span
                           data-testid={`latex-doc-version-tag-${doc.id}`}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300"
+                          className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300"
                           title={`Current working version: v${localVersionTags[doc.id] || doc.version_tag || '0'}`}
                         >
                           <Tag className="w-2.5 h-2.5 text-emerald-600" />
@@ -821,26 +880,26 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                         </span>
                       </>
                     ) : doc.format === 'docx' ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-blue-50 text-blue-800 border-blue-300">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-blue-50 text-blue-800 border-blue-300">
                         <FileText className="w-2.5 h-2.5 text-blue-600" /> MS Word (.docx)
                       </span>
                     ) : doc.format === 'pdf' ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-rose-50 text-rose-800 border-rose-300">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-rose-50 text-rose-800 border-rose-300">
                         <FileText className="w-2.5 h-2.5 text-rose-600" /> PDF (.pdf)
                       </span>
                     ) : doc.format === 'markdown_file' ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-slate-800 text-white border-slate-900">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-slate-800 text-white border-slate-900">
                         <FileText className="w-2.5 h-2.5 text-slate-200" /> Markdown (.md)
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-slate-50 text-slate-700 border-slate-300">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-slate-50 text-slate-700 border-slate-300">
                         <FileText className="w-2.5 h-2.5 text-slate-500" /> Markdown
                       </span>
                     )}
 
                     {/* Scope badge: Personal vs Organization */}
                     <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded ${
+                      className={`inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded ${
                         isPersonal
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : 'bg-indigo-50 text-indigo-800 border-indigo-300'
@@ -859,7 +918,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
 
                     {/* Collaboration Type: Personal vs Shared Doc */}
                     <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded ${
+                      className={`inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded ${
                         doc.document_type === 'personal'
                           ? 'bg-purple-50 text-purple-800 border-purple-200'
                           : 'bg-blue-50 text-blue-800 border-blue-200'
@@ -879,7 +938,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                     {/* Copy badge */}
                     {doc.copied_from_id && (
                       <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded ${
+                        className={`inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded ${
                           doc.assigned_team_id
                             ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
                             : 'bg-violet-50 text-violet-800 border-violet-200'
@@ -899,19 +958,19 @@ export const DocumentList: React.FC<DocumentListProps> = ({
 
                     {/* Active Copy badge for master deliverable */}
                     {isPersonalSubmittableMaster && userCopyDoc && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300">
                         <Check className="w-2.5 h-2.5 text-emerald-600" /> Copy Active
                       </span>
                     )}
                     {isTeamSubmittableMaster && teamCopyDoc && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300">
                         <Check className="w-2.5 h-2.5 text-emerald-600" /> Team Copy Active{teamCopyDoc.assigned_team_name ? ` (${teamCopyDoc.assigned_team_name})` : ''}
                       </span>
                     )}
 
                     {/* Submittable badge if active */}
                     {doc.is_submittable && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 border rounded bg-emerald-50 text-emerald-800 border-emerald-300">
                         <Send className="w-2.5 h-2.5 text-emerald-600" /> Submittable
                         {doc.submissions_count !== undefined && doc.submissions_count > 0
                           ? ` (${doc.submissions_count})`
@@ -939,7 +998,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                         {doc.tags.map((tag, idx) => (
                           <span
                             key={idx}
-                            className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 font-medium border border-slate-200 rounded"
+                            className="text-[12px] bg-slate-100 text-slate-600 px-1.5 py-0.5 font-medium border border-slate-200 rounded"
                           >
                             #{tag}
                           </span>
@@ -1149,7 +1208,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                       <Send className="w-3.5 h-3.5 mr-1 text-indigo-600" />
                       Review Submissions
                       {doc.submissions_count !== undefined && doc.submissions_count > 0 ? (
-                        <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-indigo-200 text-indigo-800">
+                        <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[12px] font-bold bg-indigo-200 text-indigo-800">
                           {doc.submissions_count}
                         </span>
                       ) : null}

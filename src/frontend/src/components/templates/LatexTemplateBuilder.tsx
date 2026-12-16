@@ -433,12 +433,12 @@ Write your introduction here and cite references \\cite{sample2026}.
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">👤 Personal Template</span>
                       {scope === 'personal' && (
-                        <span className="text-[10px] bg-emerald-600 text-white px-1.5 py-0.2 font-bold">
+                        <span className="text-[12px] bg-emerald-600 text-white px-1.5 py-0.2 font-bold">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       Private to your personal account (visible only after signing in).
                     </p>
                   </div>
@@ -455,12 +455,12 @@ Write your introduction here and cite references \\cite{sample2026}.
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">🏢 Organization Template</span>
                       {scope === 'organization' && (
-                        <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 font-bold">
+                        <span className="text-[12px] bg-indigo-600 text-white px-1.5 py-0.2 font-bold">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       Private to members of a specific organization (visible only after signing in).
                     </p>
                   </div>
@@ -477,12 +477,12 @@ Write your introduction here and cite references \\cite{sample2026}.
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">🌐 Public Pool</span>
                       {scope === 'public' && (
-                        <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.2 font-bold">
+                        <span className="text-[12px] bg-blue-600 text-white px-1.5 py-0.2 font-bold">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       Visible on the unauthenticated landing page, home page, and public template pool.
                     </p>
                   </div>
@@ -512,7 +512,7 @@ Write your introduction here and cite references \\cite{sample2026}.
                       You are not currently in any organization. Create an organization first to publish organization templates, or select Personal Template.
                     </div>
                   )}
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[13px] text-slate-500 mt-1">
                     Members of this organization will be able to create LaTeX documents from this private template.
                   </p>
                 </div>
@@ -566,7 +566,7 @@ Write your introduction here and cite references \\cite{sample2026}.
                   <span>{f.name}</span>
                   {f.is_main && (
                     <span
-                      className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-sans font-bold ${
+                      className={`text-[11.5px] uppercase px-1.5 py-0.2 rounded font-sans font-bold ${
                         activeFileIdx === idx
                           ? 'bg-white/20 text-white'
                           : 'bg-indigo-100 text-indigo-700'
@@ -694,7 +694,7 @@ Write your introduction here and cite references \\cite{sample2026}.
                   >
                     <span className="truncate">{f.path || f.name}</span>
                     {f.is_main && (
-                      <span className="text-[9px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 font-sans font-bold uppercase rounded">
+                      <span className="text-[11.5px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 font-sans font-bold uppercase rounded">
                         Root
                       </span>
                     )}
@@ -703,7 +703,7 @@ Write your introduction here and cite references \\cite{sample2026}.
               </div>
             </div>
 
-            <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg text-[11px] text-indigo-900 flex items-start gap-2">
+            <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg text-[13px] text-indigo-900 flex items-start gap-2">
               <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
               <span>
                 <strong>Visibility Rule:</strong> Public LaTeX templates appear on the unauthenticated landing page and home page. Private Personal and Organization LaTeX templates are strictly protected and visible only after signing in.

@@ -115,12 +115,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     <span className="text-xs font-bold text-slate-900">Regular</span>
                   </div>
                   {userType === 'regular' && (
-                    <span className="text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="text-[12px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
                       Active
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 leading-tight">
+                <p className="text-[13px] text-slate-600 leading-tight">
                   Standard member. Cannot create organizations, but can join organizations via invite code, contribute to projects, and co-author docs.
                 </p>
               </div>
@@ -140,17 +140,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     <span className="text-xs font-bold text-slate-900">Organizer</span>
                   </div>
                   {userType === 'organizer' && (
-                    <span className="text-[10px] bg-indigo-600 text-white font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="text-[12px] bg-indigo-600 text-white font-bold px-1.5 py-0.5 rounded-full">
                       Active
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 leading-tight">
+                <p className="text-[13px] text-slate-600 leading-tight">
                   Organization lead. Can create organizations, generate join tokens, manage workspaces, and publish public templates.
                 </p>
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+            <p className="text-[13px] text-slate-500 mt-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
               💡 <strong>Instant Role Switching:</strong> Changing your role to <em>Organizer</em> immediately unlocks the ability to create and manage organizations.
             </p>
           </div>

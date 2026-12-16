@@ -28,6 +28,7 @@ import { api } from '../../api/client';
 interface CreatorSubmissionsPageProps {
   currentUser: UserModel | null;
   organizations: Organization[];
+  activeOrganizationId?: string | null;
   projects: Project[];
   documents: Document[];
   initialDocumentId?: string | null;
@@ -39,6 +40,7 @@ interface CreatorSubmissionsPageProps {
 export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
   currentUser,
   organizations,
+  activeOrganizationId,
   projects,
   documents,
   initialDocumentId = null,
@@ -51,8 +53,19 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   // Filter state
+  const isAllOrgsMode = !activeOrganizationId || activeOrganizationId === 'all';
   const [roleFilter, setRoleFilter] = useState<'creator' | 'participant' | 'all'>('creator');
-  const [selectedOrgId, setSelectedOrgId] = useState<string>('all');
+  const [selectedOrgId, setSelectedOrgId] = useState<string>(
+    activeOrganizationId && activeOrganizationId !== 'all' ? activeOrganizationId : 'all'
+  );
+
+  useEffect(() => {
+    setSelectedOrgId(activeOrganizationId && activeOrganizationId !== 'all' ? activeOrganizationId : 'all');
+    setSelectedProjectId('all');
+    if (!initialDocumentId) {
+      setSelectedDocId('all');
+    }
+  }, [activeOrganizationId]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const [selectedDocId, setSelectedDocId] = useState<string>(initialDocumentId || 'all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'submitted' | 'reviewed' | 'draft'>('all');
@@ -265,31 +278,31 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
       {/* Stats KPI Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+          <span className="text-[13px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
             Total Submissions
           </span>
-          <span className="text-2xl font-black text-slate-900">{totalCount}</span>
+          <span className="text-2xl font-bold text-slate-900">{totalCount}</span>
         </div>
 
         <div className="bg-blue-50/70 p-4 rounded-xl border border-blue-200/80 shadow-2xs">
-          <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
+          <span className="text-[13px] font-bold text-blue-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
             <Clock className="w-3.5 h-3.5 text-blue-600" /> Awaiting Review
           </span>
-          <span className="text-2xl font-black text-blue-900">{submittedCount}</span>
+          <span className="text-2xl font-bold text-blue-900">{submittedCount}</span>
         </div>
 
         <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200/80 shadow-2xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
+          <span className="text-[13px] font-bold text-emerald-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Reviewed
           </span>
-          <span className="text-2xl font-black text-emerald-900">{reviewedCount}</span>
+          <span className="text-2xl font-bold text-emerald-900">{reviewedCount}</span>
         </div>
 
         <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200/80 shadow-2xs">
-          <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
+          <span className="text-[13px] font-bold text-amber-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
             <RotateCcw className="w-3.5 h-3.5 text-amber-600" /> In Draft / Working
           </span>
-          <span className="text-2xl font-black text-amber-900">{draftCount}</span>
+          <span className="text-2xl font-bold text-amber-900">{draftCount}</span>
         </div>
       </div>
 
@@ -298,7 +311,7 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Search bar */}
           <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by participant, team, or document..."
@@ -360,29 +373,32 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
         {/* Dropdown Filters: Org, Project, Document */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+            <label className="block text-[13px] font-bold text-slate-500 uppercase tracking-wider mb-1">
               Organization
             </label>
             <select
               value={selectedOrgId}
+              disabled={!isAllOrgsMode}
               onChange={(e) => {
                 setSelectedOrgId(e.target.value);
                 setSelectedProjectId('all');
                 setSelectedDocId('all');
               }}
-              className="w-full text-xs font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+              className="w-full text-xs font-medium bg-white disabled:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
             >
-              <option value="all">All Organizations</option>
-              {organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
+              {isAllOrgsMode && <option value="all">All Organizations</option>}
+              {organizations
+                .filter((org) => isAllOrgsMode || org.id === selectedOrgId)
+                .map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
+                ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+            <label className="block text-[13px] font-bold text-slate-500 uppercase tracking-wider mb-1">
               Project
             </label>
             <select
@@ -405,7 +421,7 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+            <label className="block text-[13px] font-bold text-slate-500 uppercase tracking-wider mb-1">
               Deliverable Document
             </label>
             <select
@@ -504,7 +520,7 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
 
                         {/* Project Name if available */}
                         {subm.project_name && (
-                          <div className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
+                          <div className="text-[13px] text-slate-500 flex items-center gap-1 truncate">
                             <FolderKanban className="w-3 h-3 text-slate-400 flex-shrink-0" />
                             <span className="truncate">{subm.project_name}</span>
                           </div>
@@ -515,13 +531,13 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
                           {renderStatusBadge(subm.status)}
 
                           {subm.submitted_at && (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[13px] text-slate-400">
                               Submitted {new Date(subm.submitted_at).toLocaleDateString()}
                             </span>
                           )}
 
                           {(subm.comments_count || 0) > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                            <span className="inline-flex items-center gap-1 text-[13px] text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                               <MessageSquare className="w-3 h-3" />
                               {subm.comments_count} comment{subm.comments_count === 1 ? '' : 's'}
                             </span>
@@ -649,7 +665,7 @@ export const CreatorSubmissionsPage: React.FC<CreatorSubmissionsPageProps> = ({
                           <span className="font-bold text-slate-800">
                             {c.user_name || 'Reviewer'}
                           </span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[12px] text-slate-400">
                             {new Date(c.created_at).toLocaleString()}
                           </span>
                         </div>

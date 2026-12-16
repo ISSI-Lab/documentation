@@ -65,7 +65,7 @@ export const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
                 Are you sure you want to delete <strong className="text-slate-900 font-semibold">"{document.title}"</strong>?
               </p>
               {isSubmittable && (
-                <div className="mt-2.5 p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-[11px] text-blue-800">
+                <div className="mt-2.5 p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-[13px] text-blue-800">
                   This is a submittable deliverable template. No participant or team copies have been created yet, so it can be safely deleted.
                 </div>
               )}

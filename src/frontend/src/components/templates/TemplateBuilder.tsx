@@ -727,12 +727,12 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">👤 Personal Template</span>
                       {scope === 'personal' && (
-                        <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 font-bold">
+                        <span className="text-[12px] bg-indigo-600 text-white px-1.5 py-0.2 font-bold">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       Private to your personal account (without an organization).
                     </p>
                   </div>
@@ -749,12 +749,12 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">🏢 Organization Template</span>
                       {scope === 'organization' && (
-                        <span className="text-[10px] bg-purple-600 text-white px-1.5 py-0.2 font-bold">
+                        <span className="text-[12px] bg-purple-600 text-white px-1.5 py-0.2 font-bold">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       Shared and used exclusively by members of a specific organization.
                     </p>
                   </div>
@@ -771,12 +771,12 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">🌐 Public Pool</span>
                       {scope === 'public' && (
-                        <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.2 font-bold">
+                        <span className="text-[12px] bg-blue-600 text-white px-1.5 py-0.2 font-bold">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       Available to all developers and users platform-wide.
                     </p>
                   </div>
@@ -806,7 +806,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                       You are not currently in any organization. Create an organization first to publish organization templates, or select Personal Template.
                     </div>
                   )}
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[13px] text-slate-500 mt-1">
                     Members of this organization will be able to create documents from this template.
                   </p>
                 </div>
@@ -858,22 +858,22 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                           className="flex items-center space-x-2.5 cursor-pointer flex-1 min-w-0"
                           onClick={() => toggleExpand(idx)}
                         >
-                          <span className="flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">
+                          <span className="flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[13px] font-bold">
                             {idx + 1}
                           </span>
                           <span className="font-semibold text-sm text-slate-900 truncate">
                             {elem.label || `Item ${idx + 1}`}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${levelBadge.color}`}
+                            className={`text-[12px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${levelBadge.color}`}
                           >
                             {levelBadge.label}
                           </span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
+                          <span className="text-[12px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
                             {elem.field_type}
                           </span>
                           {elem.field_type === 'repeatable_list' && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold flex items-center gap-0.5">
+                            <span className="text-[12px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold flex items-center gap-0.5">
                               <Plus className="w-3 h-3" /> Addable
                             </span>
                           )}
@@ -1090,11 +1090,11 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                 <Eye className="w-3.5 h-3.5 text-blue-600" />
                                 Pure Markdown Text Part (Only for viewing)
                               </label>
-                              <span className="text-[10px] text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200 font-semibold">
+                              <span className="text-[12px] text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200 font-semibold">
                                 Read-Only in Document
                               </span>
                             </div>
-                            <p className="text-[11px] text-blue-700">
+                            <p className="text-[13px] text-blue-700">
                               Rendered directly as pure markdown for viewing. Authors cannot edit this part during document writing.
                             </p>
                             <textarea
@@ -1142,7 +1142,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                     <Layers className="w-4 h-4 text-blue-600" />
                                     Iterative Container Elements ({getContainerChildren(elem).length} Child Elements per Iteration)
                                   </span>
-                                  <p className="text-[11px] text-blue-800">
+                                  <p className="text-[13px] text-blue-800">
                                     Child elements inside this container are repeated together as a unit when document writers click '+'. You can add key-value items (key fixed by template editor, value filled by writer), editable markdown text areas, or view-only markdown text.
                                   </p>
                                 </div>
@@ -1150,21 +1150,21 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSetContainerPreset(idx, 'standard')}
-                                    className="px-2 py-0.5 text-[10px] font-semibold bg-white text-blue-800 border border-blue-300 rounded hover:bg-blue-100 transition-colors"
+                                    className="px-2 py-0.5 text-[12px] font-semibold bg-white text-blue-800 border border-blue-300 rounded hover:bg-blue-100 transition-colors"
                                   >
                                     Preset: Reason, Todo, Response
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleSetContainerPreset(idx, 'four_step')}
-                                    className="px-2 py-0.5 text-[10px] font-semibold bg-white text-blue-800 border border-blue-300 rounded hover:bg-blue-100 transition-colors"
+                                    className="px-2 py-0.5 text-[12px] font-semibold bg-white text-blue-800 border border-blue-300 rounded hover:bg-blue-100 transition-colors"
                                   >
                                     Preset: 4-Step Plan
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleSetContainerPreset(idx, 'guided')}
-                                    className="px-2 py-0.5 text-[10px] font-semibold bg-white text-blue-800 border border-blue-300 rounded hover:bg-blue-100 transition-colors"
+                                    className="px-2 py-0.5 text-[12px] font-semibold bg-white text-blue-800 border border-blue-300 rounded hover:bg-blue-100 transition-colors"
                                   >
                                     Preset: Guided Cycle
                                   </button>
@@ -1183,21 +1183,21 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                       >
                                         <div className="flex items-center justify-between gap-2">
                                           <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-[11px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
+                                            <span className="text-[13px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
                                               #{cIdx + 1}
                                             </span>
                                             {child.type === 'key_value' && (
-                                              <span className="text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded">
+                                              <span className="text-[12px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded">
                                                 Key-Value Item (Key fixed by editor, value by writer)
                                               </span>
                                             )}
                                             {child.type === 'markdown_text' && (
-                                              <span className="text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">
+                                              <span className="text-[12px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">
                                                 Markdown Text (Editable by Writer)
                                               </span>
                                             )}
                                             {child.type === 'markdown_readonly' && (
-                                              <span className="text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded flex items-center gap-1">
+                                              <span className="text-[12px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded flex items-center gap-1">
                                                 <Eye className="w-3 h-3 text-emerald-600" />
                                                 Markdown Read-Only (View Only)
                                               </span>
@@ -1238,7 +1238,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                         {child.type === 'key_value' && (
                                           <div className="space-y-2">
                                             <div>
-                                              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+                                              <label className="block text-[12px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">
                                                 Key Label (Fixed by template editor, seen by document writer) *
                                               </label>
                                               <input
@@ -1253,7 +1253,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                             </div>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                               <div>
-                                                <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                                                <label className="block text-[12px] font-medium text-slate-500 mb-0.5">
                                                   Guidance / Description for Writer
                                                 </label>
                                                 <input
@@ -1267,7 +1267,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                                 />
                                               </div>
                                               <div>
-                                                <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                                                <label className="block text-[12px] font-medium text-slate-500 mb-0.5">
                                                   Placeholder Hint
                                                 </label>
                                                 <input
@@ -1288,7 +1288,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                           <div className="space-y-2">
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                               <div>
-                                                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+                                                <label className="block text-[12px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">
                                                   Field Title / Heading *
                                                 </label>
                                                 <input
@@ -1302,7 +1302,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                                 />
                                               </div>
                                               <div>
-                                                <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                                                <label className="block text-[12px] font-medium text-slate-500 mb-0.5">
                                                   Guidance / Description for Writer
                                                 </label>
                                                 <input
@@ -1317,7 +1317,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                               </div>
                                             </div>
                                             <div>
-                                              <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                                              <label className="block text-[12px] font-medium text-slate-500 mb-0.5">
                                                 Default Starter Markdown (Optional)
                                               </label>
                                               <textarea
@@ -1336,7 +1336,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                         {child.type === 'markdown_readonly' && (
                                           <div className="space-y-2">
                                             <div>
-                                              <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                                              <label className="block text-[12px] font-medium text-slate-500 mb-0.5">
                                                 Guidance Title / Label (Optional)
                                               </label>
                                               <input
@@ -1350,7 +1350,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                                               />
                                             </div>
                                             <div>
-                                              <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-0.5">
+                                              <label className="block text-[12px] font-bold uppercase tracking-wider text-emerald-800 mb-0.5">
                                                 Pure Markdown Content (Rendered as view-only in each iteration) *
                                               </label>
                                               <textarea
@@ -1522,7 +1522,7 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
 
             <div className="bg-slate-50 rounded-lg p-4 border border-slate-200 space-y-2.5 max-h-[500px] overflow-y-auto">
               <div className="border-b border-slate-200 pb-2">
-                <span className="text-[10px] uppercase font-bold text-blue-600 tracking-wider">
+                <span className="text-[12px] uppercase font-bold text-blue-600 tracking-wider">
                   {category || 'General'}
                 </span>
                 <h4 className="text-sm font-bold text-slate-900 mt-0.5">
@@ -1543,36 +1543,36 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                       <span className="text-xs font-semibold text-slate-800 truncate">
                         {elem.label} {elem.required && <span className="text-red-500">*</span>}
                       </span>
-                      <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
+                      <span className="text-[11.5px] uppercase px-1 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
                         L{level} • {elem.field_type}
                       </span>
                     </div>
 
                     {elem.description && (
-                      <p className="text-[10px] text-slate-500 italic truncate">
+                      <p className="text-[12px] text-slate-500 italic truncate">
                         {elem.description}
                       </p>
                     )}
 
                     {elem.view_markdown && (
-                      <div className="text-[10px] bg-blue-50/70 border border-blue-200 text-blue-800 p-1 rounded flex items-center gap-1">
+                      <div className="text-[12px] bg-blue-50/70 border border-blue-200 text-blue-800 p-1 rounded flex items-center gap-1">
                         <Eye className="w-2.5 h-2.5 text-blue-600" />
                         <span>Pure markdown (view only)</span>
                       </div>
                     )}
 
                     {elem.field_type === 'pure_markdown' ? (
-                      <div className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-blue-700 bg-blue-50/60 p-1.5 rounded">
+                      <div className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between text-[13px] text-blue-700 bg-blue-50/60 p-1.5 rounded">
                         <span className="flex items-center gap-1 font-medium">
                           <Eye className="w-3 h-3 text-blue-600" /> View-only Markdown
                         </span>
-                        <span className="text-[9px] bg-blue-100 text-blue-800 px-1 rounded font-bold">
+                        <span className="text-[11.5px] bg-blue-100 text-blue-800 px-1 rounded font-bold">
                           View Only
                         </span>
                       </div>
                     ) : elem.field_type === 'interactive_field' ? (
-                      <div className="mt-1 pt-1 border-t border-slate-100 space-y-1 text-[11px] bg-purple-50/50 p-1.5 rounded">
-                        <div className="text-purple-800 font-semibold text-[10px]">
+                      <div className="mt-1 pt-1 border-t border-slate-100 space-y-1 text-[13px] bg-purple-50/50 p-1.5 rounded">
+                        <div className="text-purple-800 font-semibold text-[12px]">
                           Description &bull; Input Part
                         </div>
                         <div className="h-4 bg-white rounded border border-purple-200" />
@@ -1583,18 +1583,18 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                       elem.field_type === 'repeatable_list' ||
                       (elem.container_children && elem.container_children.length > 0) ||
                       (elem.iteration_fields && elem.iteration_fields.length > 0) ? (
-                      <div className="mt-1 pt-1 border-t border-dashed border-slate-200 text-[11px] text-blue-700 bg-blue-50/50 p-1.5 rounded space-y-1">
-                        <div className="flex items-center justify-between font-semibold text-blue-900 text-[10px]">
+                      <div className="mt-1 pt-1 border-t border-dashed border-slate-200 text-[13px] text-blue-700 bg-blue-50/50 p-1.5 rounded space-y-1">
+                        <div className="flex items-center justify-between font-semibold text-blue-900 text-[12px]">
                           <span>📦 Iterative Container</span>
                           <span>{getContainerChildren(elem).length} Children</span>
                         </div>
-                        <div className="text-[10px] text-blue-800 font-mono truncate">
+                        <div className="text-[12px] text-blue-800 font-mono truncate">
                           {getContainerChildren(elem).map((c) => c.key || c.label || c.id).join(' • ') ||
                             'Reason • Todo • Response'}
                         </div>
                       </div>
                     ) : (
-                      <div className="h-5 bg-slate-100/60 rounded border border-slate-200/50 flex items-center px-2 text-[10px] text-slate-400">
+                      <div className="h-5 bg-slate-100/60 rounded border border-slate-200/50 flex items-center px-2 text-[12px] text-slate-400">
                         {elem.field_type} input
                       </div>
                     )}

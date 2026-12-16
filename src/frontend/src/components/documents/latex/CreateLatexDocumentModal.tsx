@@ -260,7 +260,7 @@ export const CreateLatexDocumentModal: React.FC<CreateLatexDocumentModalProps> =
                     </span>
                   </span>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <span className="px-1.5 py-0.5 bg-white text-slate-600 font-semibold text-[10px] border border-slate-200">
+                    <span className="px-1.5 py-0.5 bg-white text-slate-600 font-semibold text-[12px] border border-slate-200">
                       {selectedTemplate.visibility === 'public'
                         ? 'Public'
                         : selectedTplOrgId
@@ -269,10 +269,10 @@ export const CreateLatexDocumentModal: React.FC<CreateLatexDocumentModalProps> =
                           : 'Organization'
                         : 'Personal'}
                     </span>
-                    <span className="uppercase px-1.5 py-0.5 bg-slate-100 text-slate-700 font-semibold text-[10px] border border-slate-200">
+                    <span className="uppercase px-1.5 py-0.5 bg-slate-100 text-slate-700 font-semibold text-[12px] border border-slate-200">
                       {selectedTemplate.compiler || 'pdflatex'}
                     </span>
-                    <span className="text-indigo-700 font-semibold text-[10px] bg-indigo-50 px-2 py-0.5 border border-indigo-200">
+                    <span className="text-indigo-700 font-semibold text-[12px] bg-indigo-50 px-2 py-0.5 border border-indigo-200">
                       {selectedTemplate.template_files?.length || 1} files
                     </span>
                   </div>
@@ -286,7 +286,7 @@ export const CreateLatexDocumentModal: React.FC<CreateLatexDocumentModalProps> =
                     Start with a clean, minimal <code>main.tex</code> file and configure your own structure.
                   </span>
                 </span>
-                <span className="text-indigo-700 font-semibold text-[10px] bg-indigo-50 px-2 py-0.5 border border-indigo-200 flex-shrink-0">
+                <span className="text-indigo-700 font-semibold text-[12px] bg-indigo-50 px-2 py-0.5 border border-indigo-200 flex-shrink-0">
                   1 file
                 </span>
               </div>
@@ -348,7 +348,7 @@ export const CreateLatexDocumentModal: React.FC<CreateLatexDocumentModalProps> =
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2 text-xs text-slate-600">
                 <span>Compile Engine:</span>
-                <span className="uppercase px-2 py-0.5 bg-slate-100 text-slate-700 font-bold text-[10px] border border-slate-200">
+                <span className="uppercase px-2 py-0.5 bg-slate-100 text-slate-700 font-bold text-[12px] border border-slate-200">
                   {compiler}
                 </span>
               </div>

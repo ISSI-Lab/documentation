@@ -236,7 +236,7 @@ export const MarkdownFileEditor: React.FC<MarkdownFileEditorProps> = ({
           </button>
 
           <div className="flex items-center gap-2 min-w-0 flex-1 max-w-xl">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-slate-800 text-white uppercase tracking-wider flex-shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold bg-slate-800 text-white uppercase tracking-wider flex-shrink-0">
               <FileText className="w-3 h-3" />
               MD File
             </span>
@@ -254,7 +254,7 @@ export const MarkdownFileEditor: React.FC<MarkdownFileEditorProps> = ({
           </div>
 
           <span
-            className={`hidden md:inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 border ${
+            className={`hidden md:inline-flex items-center gap-1 text-[13px] font-bold px-2.5 py-1 border ${
               isPersonalWorkspace
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                 : 'bg-indigo-50 text-indigo-800 border-indigo-300'
@@ -276,7 +276,7 @@ export const MarkdownFileEditor: React.FC<MarkdownFileEditorProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {lastSavedAt && !dirty && (
-            <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+            <span className="text-[13px] text-emerald-700 font-medium flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> Saved {lastSavedAt}
             </span>
           )}
@@ -448,7 +448,7 @@ export const MarkdownFileEditor: React.FC<MarkdownFileEditorProps> = ({
       </div>
 
       {/* Bottom Status Bar */}
-      <footer className="bg-white border-t border-slate-300 px-4 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
+      <footer className="bg-white border-t border-slate-300 px-4 py-1.5 flex items-center justify-between text-[13px] text-slate-600">
         <div className="flex items-center gap-4">
           <span>{lines.length} lines</span>
           <span>{content.length} chars</span>

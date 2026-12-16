@@ -899,10 +899,10 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
             <FileCode className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-indigo-200' : 'text-indigo-600'}`} />
           )}
           <span className="truncate">{d.name}</span>
-          {isDirty && <span className={`text-[10px] ${isActive ? 'text-amber-300' : 'text-amber-600'}`}>*</span>}
+          {isDirty && <span className={`text-[12px] ${isActive ? 'text-amber-300' : 'text-amber-600'}`}>*</span>}
           {isMain && (
             <span
-              className={`text-[9px] uppercase px-1 py-0.2 font-bold rounded ${
+              className={`text-[11.5px] uppercase px-1 py-0.2 font-bold rounded ${
                 isActive ? 'bg-indigo-800 text-indigo-100' : 'bg-slate-200 text-slate-600'
               }`}
               title="Main document compiled by engine"
@@ -984,7 +984,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
         <div className="flex items-center space-x-1.5 truncate">
           <ImageIcon className="w-3.5 h-3.5 text-purple-500 shrink-0" />
           <span className="truncate">{fl.name}</span>
-          <span className="text-[10px] text-slate-400">({Math.round(fl.size / 1024)} KB)</span>
+          <span className="text-[12px] text-slate-400">({Math.round(fl.size / 1024)} KB)</span>
         </div>
         {!isReadOnly && (
           <div className="opacity-0 group-hover:opacity-100 flex items-center space-x-0.5 transition-opacity">
@@ -1296,7 +1296,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                             <div className="text-xs font-bold flex items-center gap-1.5">
                               <span>{item.label}</span>
                             </div>
-                            <p className="text-[11px] text-slate-500 mt-0.5 leading-tight">
+                            <p className="text-[13px] text-slate-500 mt-0.5 leading-tight">
                               {item.desc}
                             </p>
                           </div>
@@ -1314,7 +1314,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                   <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer select-none">
                     <div>
                       <span className="font-semibold block">Auto-compile on Save</span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[13px] text-slate-500">
                         Automatically build PDF when saving changes
                       </span>
                     </div>
@@ -1339,7 +1339,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
           className="bg-amber-50 border-b border-amber-300 px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 z-10"
         >
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1 font-bold px-2 py-0.5 bg-amber-200 text-amber-900 rounded uppercase text-[10px] tracking-wider border border-amber-300">
+            <span className="inline-flex items-center gap-1 font-bold px-2 py-0.5 bg-amber-200 text-amber-900 rounded uppercase text-[12px] tracking-wider border border-amber-300">
               <Lock className="w-3 h-3" />
               Read-Only
             </span>
@@ -1389,7 +1389,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
               <span className="text-xs font-bold text-slate-700 tracking-wider uppercase">Project Files</span>
               <div className="flex items-center space-x-1">
                 {isReadOnly ? (
-                  <span className="text-[11px] font-semibold text-amber-800 flex items-center gap-1 bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-200 mr-0.5">
+                  <span className="text-[13px] font-semibold text-amber-800 flex items-center gap-1 bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-200 mr-0.5">
                     <Lock className="w-3 h-3" />
                     Locked
                   </span>
@@ -1483,7 +1483,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                         </span>
                         <Folder className="w-3.5 h-3.5 text-amber-500 fill-amber-500/20 shrink-0" />
                         <span className="font-semibold truncate">{f.name}</span>
-                        <span className="text-[10px] text-slate-400 font-normal">({totalItems})</span>
+                        <span className="text-[12px] text-slate-400 font-normal">({totalItems})</span>
                       </div>
 
                       {!isReadOnly && (
@@ -1550,7 +1550,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                         {folderDocs.map((d) => renderDocItem(d, f.id))}
                         {folderFiles.map((fl) => renderFileItem(fl, f.id))}
                         {totalItems === 0 && (
-                          <div className="text-[11px] text-slate-400 italic py-1 pl-2">
+                          <div className="text-[13px] text-slate-400 italic py-1 pl-2">
                             No files yet (drag files here or click +)
                           </div>
                         )}
@@ -1574,7 +1574,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                     if (dragOverFolderId === 'root') setDragOverFolderId(null);
                   }}
                   onDrop={(e) => handleDropOnTarget(e, null)}
-                  className={`text-[10px] font-bold uppercase tracking-wider px-2 pt-2 pb-0.5 rounded transition-colors ${
+                  className={`text-[12px] font-bold uppercase tracking-wider px-2 pt-2 pb-0.5 rounded transition-colors ${
                     dragOverFolderId === 'root'
                       ? 'text-indigo-600 bg-indigo-50 ring-1 ring-indigo-400'
                       : 'text-slate-400'
@@ -1592,7 +1592,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
             </div>
 
             {/* Bottom Project Info */}
-            <div className="p-2.5 border-t border-slate-200 bg-white text-[11px] text-slate-500 flex justify-between items-center">
+            <div className="p-2.5 border-t border-slate-200 bg-white text-[13px] text-slate-500 flex justify-between items-center">
               <span>{docs.length} docs, {files.length} assets</span>
               {lastSaved && <span>Saved {lastSaved}</span>}
             </div>
@@ -1620,7 +1620,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
               type="button"
               data-testid="expand-file-panel-label-btn"
               onClick={() => setShowFileTree(true)}
-              className="mt-4 text-[11px] font-semibold tracking-wider uppercase text-slate-500 hover:text-indigo-600 cursor-pointer [writing-mode:vertical-rl] rotate-180 py-2 select-none"
+              className="mt-4 text-[13px] font-semibold tracking-wider uppercase text-slate-500 hover:text-indigo-600 cursor-pointer [writing-mode:vertical-rl] rotate-180 py-2 select-none"
               title="Expand File Panel"
             >
               Files ({docs.length + files.length})
@@ -1885,7 +1885,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                 <span>Words: {wordCount}</span>
                 <span>Chars: {charCount}</span>
                 {isReadOnly && (
-                  <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded border border-amber-200 uppercase text-[10px]">
+                  <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded border border-amber-200 uppercase text-[12px]">
                     Read-Only (v{project?.version_tag})
                   </span>
                 )}
@@ -1917,7 +1917,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
               <svg className="w-2 h-2.5 fill-current transition-transform group-hover:translate-x-0.5" viewBox="0 0 10 12">
                 <path d="M1.5 1.5L8.5 6L1.5 10.5V1.5Z" />
               </svg>
-              <div className="absolute left-full ml-1.5 px-2 py-0.5 bg-slate-900 text-white text-[11px] font-medium rounded shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+              <div className="absolute left-full ml-1.5 px-2 py-0.5 bg-slate-900 text-white text-[13px] font-medium rounded shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
                 Source &rarr; PDF (Line {editorCursorLine})
               </div>
             </button>
@@ -1933,7 +1933,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
               <svg className="w-2 h-2.5 fill-current transition-transform group-hover:-translate-x-0.5" viewBox="0 0 10 12">
                 <path d="M8.5 1.5L1.5 6L8.5 10.5V1.5Z" />
               </svg>
-              <div className="absolute left-full ml-1.5 px-2 py-0.5 bg-slate-900 text-white text-[11px] font-medium rounded shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+              <div className="absolute left-full ml-1.5 px-2 py-0.5 bg-slate-900 text-white text-[13px] font-medium rounded shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
                 PDF &rarr; Source
               </div>
             </button>
@@ -1968,12 +1968,12 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                   <Terminal className="w-3.5 h-3.5 text-slate-600" />
                   <span>Logs & Errors</span>
                   {errorCount > 0 && (
-                    <span className="px-1.5 py-0.2 text-[10px] bg-rose-600 text-white font-extrabold rounded-full">
+                    <span className="px-1.5 py-0.2 text-[12px] bg-rose-600 text-white font-bold rounded-full">
                       {errorCount}
                     </span>
                   )}
                   {warningCount > 0 && errorCount === 0 && (
-                    <span className="px-1.5 py-0.2 text-[10px] bg-amber-500 text-white font-bold rounded-full">
+                    <span className="px-1.5 py-0.2 text-[12px] bg-amber-500 text-white font-bold rounded-full">
                       {warningCount}
                     </span>
                   )}
@@ -2056,7 +2056,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                 {/* Structured Error List */}
                 {latestCompilation?.errors && latestCompilation.errors.length > 0 ? (
                   <div className="p-3 bg-slate-950/80 border-b border-slate-800 max-h-56 overflow-y-auto space-y-2">
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    <div className="text-[13px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                       Detected Issues ({latestCompilation.errors.length})
                     </div>
                     {latestCompilation.errors.map((err, idx) => (
@@ -2069,7 +2069,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                             : 'bg-amber-950/40 border-amber-800 hover:bg-amber-900/50'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[11px] mb-1">
+                        <div className="flex items-center justify-between text-[13px] mb-1">
                           <span className={`font-bold ${err.type === 'error' ? 'text-rose-400' : 'text-amber-400'}`}>
                             {err.type === 'error' ? 'ERROR' : 'WARNING'}
                           </span>
@@ -2313,7 +2313,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                   className="flex items-center justify-between p-2 text-xs border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/60 transition-colors"
                 >
                   <span className="text-base font-serif font-bold text-slate-900">{g.greek}</span>
-                  <span className="text-[10px] font-mono text-slate-500">{g.symbol}</span>
+                  <span className="text-[12px] font-mono text-slate-500">{g.symbol}</span>
                 </button>
               ))}
             </div>

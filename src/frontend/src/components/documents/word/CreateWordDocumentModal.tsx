@@ -183,7 +183,7 @@ export const CreateWordDocumentModal: React.FC<CreateWordDocumentModalProps> = (
                     <Sparkles className="w-3 h-3 text-blue-600" />
                     <span>{opt.label}</span>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</div>
+                  <div className="text-[13px] text-slate-500 mt-0.5">{opt.desc}</div>
                 </button>
               ))}
             </div>

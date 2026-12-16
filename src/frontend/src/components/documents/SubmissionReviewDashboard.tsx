@@ -219,31 +219,31 @@ export const SubmissionReviewDashboard: React.FC<SubmissionReviewDashboardProps>
         {/* Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-100">
           <div className="bg-slate-50 p-3 rounded-lg border border-slate-200/60">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+            <span className="text-[13px] font-semibold text-slate-500 uppercase tracking-wider block">
               Total Expected
             </span>
-            <span className="text-2xl font-black text-slate-900">{submissions.length}</span>
+            <span className="text-2xl font-bold text-slate-900">{submissions.length}</span>
           </div>
 
           <div className="bg-blue-50/60 p-3 rounded-lg border border-blue-100">
-            <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
+            <span className="text-[13px] font-semibold text-blue-700 uppercase tracking-wider block">
               Awaiting Review
             </span>
-            <span className="text-2xl font-black text-blue-900">{submittedCount}</span>
+            <span className="text-2xl font-bold text-blue-900">{submittedCount}</span>
           </div>
 
           <div className="bg-emerald-50/60 p-3 rounded-lg border border-emerald-100">
-            <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+            <span className="text-[13px] font-semibold text-emerald-700 uppercase tracking-wider block">
               Reviewed
             </span>
-            <span className="text-2xl font-black text-emerald-900">{reviewedCount}</span>
+            <span className="text-2xl font-bold text-emerald-900">{reviewedCount}</span>
           </div>
 
           <div className="bg-amber-50/60 p-3 rounded-lg border border-amber-100">
-            <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
+            <span className="text-[13px] font-semibold text-amber-700 uppercase tracking-wider block">
               In Draft / Pending
             </span>
-            <span className="text-2xl font-black text-amber-900">
+            <span className="text-2xl font-bold text-amber-900">
               {draftCount + notStartedCount}
             </span>
           </div>
@@ -322,13 +322,13 @@ export const SubmissionReviewDashboard: React.FC<SubmissionReviewDashboardProps>
                           {renderStatusBadge(subm.status)}
 
                           {subm.submitted_at && (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[13px] text-slate-400">
                               Submitted {new Date(subm.submitted_at).toLocaleDateString()}
                             </span>
                           )}
 
                           {(subm.comments_count || 0) > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded">
+                            <span className="inline-flex items-center gap-1 text-[13px] text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded">
                               <MessageSquare className="w-3 h-3" />
                               {subm.comments_count} comment{subm.comments_count === 1 ? '' : 's'}
                             </span>
@@ -488,12 +488,12 @@ export const SubmissionReviewDashboard: React.FC<SubmissionReviewDashboardProps>
                                   : 'bg-slate-50 border-slate-200 mr-4'
                               }`}
                             >
-                              <div className="flex items-center justify-between mb-1.5 text-[11px]">
+                              <div className="flex items-center justify-between mb-1.5 text-[13px]">
                                 <span className="font-bold text-slate-900 flex items-center gap-1">
                                   <User className="w-3 h-3 text-slate-500" />
                                   {c.user_name || 'User'}
                                   {isReviewerComment && (
-                                    <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.2 rounded font-semibold ml-1">
+                                    <span className="text-[12px] bg-blue-600 text-white px-1.5 py-0.2 rounded font-semibold ml-1">
                                       Creator / Reviewer
                                     </span>
                                   )}

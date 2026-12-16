@@ -310,7 +310,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Organization Selector */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
+                <label className="block text-[13px] font-semibold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
                   <Building2 className="w-3.5 h-3.5 text-indigo-600" /> Workspace Location
                 </label>
                 <select
@@ -329,7 +329,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
 
               {/* Project Workspace Selector */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
+                <label className="block text-[13px] font-semibold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
                   <FolderKanban className="w-3.5 h-3.5 text-blue-600" /> Project Workspace (Optional)
                 </label>
                 <select
@@ -369,17 +369,17 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                 <Share2 className="w-3.5 h-3.5 text-blue-600" /> Document Type & Collaboration *
               </label>
               {isIndividualProject && (
-                <span className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
+                <span className="text-[12px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
                   <Lock className="w-3 h-3 text-amber-600" /> Individual Project: Personal Only
                 </span>
               )}
               {isTeamProject && (
-                <span className="text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded font-medium">
+                <span className="text-[12px] bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded font-medium">
                   Team Formation: Choose Personal or Shared
                 </span>
               )}
               {isStandaloneDoc && (
-                <span className="text-[10px] bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
+                <span className="text-[12px] bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
                   <UserIcon className="w-3 h-3 text-purple-600" /> Standalone: Personal Only
                 </span>
               )}
@@ -400,12 +400,12 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                     <UserIcon className="w-3.5 h-3.5 text-purple-600" /> Personal Document
                   </span>
                   {documentType === 'personal' && (
-                    <span className="text-[10px] bg-purple-600 text-white px-1.5 py-0.2 font-bold rounded">
+                    <span className="text-[12px] bg-purple-600 text-white px-1.5 py-0.2 font-bold rounded">
                       Selected
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
+                <p className="text-[13px] text-slate-500 leading-tight">
                   {isIndividualProject
                     ? 'Individual deliverable authored per person (Required for individual project).'
                     : isTeamProject
@@ -436,20 +436,20 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                     <Users className="w-3.5 h-3.5 text-blue-600" /> Project Shared Document
                   </span>
                   {isIndividualProject ? (
-                    <span className="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.2 font-semibold rounded">
+                    <span className="text-[12px] bg-slate-200 text-slate-600 px-1.5 py-0.2 font-semibold rounded">
                       Unavailable
                     </span>
                   ) : isStandaloneDoc ? (
-                    <span className="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.2 font-semibold rounded">
+                    <span className="text-[12px] bg-slate-200 text-slate-600 px-1.5 py-0.2 font-semibold rounded">
                       Unavailable
                     </span>
                   ) : documentType === 'project_shared' ? (
-                    <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.2 font-bold rounded">
+                    <span className="text-[12px] bg-blue-600 text-white px-1.5 py-0.2 font-bold rounded">
                       Selected
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
+                <p className="text-[13px] text-slate-500 leading-tight">
                   {isIndividualProject
                     ? 'Unavailable: This project is assigned by individuals. Documents under it only allow Personal Documents.'
                     : isStandaloneDoc
@@ -476,12 +476,12 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                   <Send className="w-3.5 h-3.5 text-blue-600" />
                   <span>Submittable Document (Enable Submissions)</span>
                   {isSubmittable && (
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.2 font-bold rounded">
+                    <span className="text-[12px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.2 font-bold rounded">
                       Submissions Active
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500 leading-snug">
+                <p className="text-[13px] text-slate-500 leading-snug">
                   {isSubmittable
                     ? documentType === 'personal'
                       ? "Each person has their own submission for the project creator to view and comment."
@@ -523,7 +523,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                     )}
                     {selectedTemplate.description || 'Standard document template'}
                   </span>
-                  <span className="text-blue-600 font-semibold text-[10px] bg-blue-50 px-2 py-0.5 border border-blue-200 rounded">
+                  <span className="text-blue-600 font-semibold text-[12px] bg-blue-50 px-2 py-0.5 border border-blue-200 rounded">
                     {selectedTemplate.document_elements?.length || 0} sections
                   </span>
                 </div>

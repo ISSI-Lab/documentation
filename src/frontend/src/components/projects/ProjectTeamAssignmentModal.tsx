@@ -405,7 +405,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
               <label className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                 Association Mode (Strictly Mutually Exclusive)
               </label>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[13px] text-slate-500">
                 {associationType === 'team' ? '👥 Team Assigned' : '👤 Individually Assigned'}
               </span>
             </div>
@@ -488,7 +488,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
               <div className="bg-gradient-to-br from-indigo-50/80 to-blue-50/50 rounded-2xl border border-indigo-100 p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                   <div>
-                    <span className="text-[11px] font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-[13px] font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
                       <BookmarkCheck className="w-4 h-4 text-indigo-600" />
                       Reusable Team Formation Association
                     </span>
@@ -530,7 +530,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                           <span>Clone Formation for Project</span>
                         </button>
                       )}
-                      <span className="text-[11px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">
+                      <span className="text-[13px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">
                         Linked Formation
                       </span>
                     </div>
@@ -561,7 +561,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                       </button>
                     </div>
                     {orgSets.length === 0 && (
-                      <p className="text-[11px] text-slate-500 italic">
+                      <p className="text-[13px] text-slate-500 italic">
                         No team formations created in this organization yet. You can assign teams below and save them as a reusable formation!
                       </p>
                     )}
@@ -602,13 +602,13 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                       <BookmarkCheck className="w-4 h-4 text-emerald-600" />
                       Save Project Team Assignments as Reusable Team Formation
                     </div>
-                    <p className="text-[11px] text-emerald-800">
+                    <p className="text-[13px] text-emerald-800">
                       Allow other projects in this organization to reuse this exact team formation.
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Formation Name</label>
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">Formation Name</label>
                         <input
                           type="text"
                           required
@@ -619,7 +619,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Description (Optional)</label>
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">Description (Optional)</label>
                         <input
                           type="text"
                           value={newSetDesc}
@@ -654,7 +654,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                   <div className="text-center py-6 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                     <Users className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
                     <p className="text-xs font-semibold text-slate-700">No teams assigned to this project yet</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[13px] text-slate-500 mt-0.5">
                       {isCreator
                         ? 'Select a team below to assign it, or associate with a reusable team formation above.'
                         : 'The organization creator has not assigned any teams to this project yet.'}
@@ -671,19 +671,19 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold text-slate-900">{at.team_name}</span>
                             {at.assigned_role && (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full">
+                              <span className="text-[12px] font-semibold px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full">
                                 Role: {at.assigned_role}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">{at.team_description || 'No description'}</p>
-                          <div className="flex items-center gap-2 mt-1.5 text-[11px] text-slate-600">
+                          <p className="text-[13px] text-slate-500 mt-0.5">{at.team_description || 'No description'}</p>
+                          <div className="flex items-center gap-2 mt-1.5 text-[13px] text-slate-600">
                             <span className="font-semibold">{at.members_count || at.members?.length || 0} members:</span>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {at.members?.map((m) => (
                                 <span
                                   key={m.user_id}
-                                  className={`px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5 ${
+                                  className={`px-1.5 py-0.5 rounded text-[12px] flex items-center gap-0.5 ${
                                     m.role === 'lead'
                                       ? 'bg-purple-100 text-purple-800 font-semibold'
                                       : 'bg-slate-100 text-slate-700'
@@ -723,7 +723,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                   <form onSubmit={handleAssignTeam} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                           Select Organization Team
                         </label>
                         <select
@@ -740,7 +740,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                           Assigned Project Role (Optional)
                         </label>
                         <input
@@ -800,7 +800,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                   <div className="text-center py-6 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                     <User className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
                     <p className="text-xs font-semibold text-slate-700">No members assigned directly yet</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[13px] text-slate-500 mt-0.5">
                       Select an organization user below to add them to this project.
                     </p>
                   </div>
@@ -819,7 +819,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-bold text-slate-900">{im.user_name || im.user_id}</span>
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                                className={`text-[12px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
                                   im.role === 'lead'
                                     ? 'bg-purple-100 text-purple-800 border border-purple-200'
                                     : 'bg-slate-100 text-slate-700 border border-slate-200'
@@ -829,7 +829,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                                 {im.role === 'lead' ? 'Project Lead' : 'Contributor'}
                               </span>
                             </div>
-                            {im.user_email && <p className="text-[11px] text-slate-500">{im.user_email}</p>}
+                            {im.user_email && <p className="text-[13px] text-slate-500">{im.user_email}</p>}
                           </div>
                         </div>
 
@@ -871,7 +871,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                   <form onSubmit={handleAssignIndividualMember} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                           Select Organization Member
                         </label>
                         <select
@@ -889,7 +889,7 @@ export const ProjectTeamAssignmentModal: React.FC<ProjectTeamAssignmentModalProp
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                           Role in Project
                         </label>
                         <select

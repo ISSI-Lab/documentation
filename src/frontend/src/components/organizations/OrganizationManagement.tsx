@@ -20,26 +20,34 @@ import {
   CheckCircle2,
   Lock,
   Trash2,
+  FileText,
 } from 'lucide-react';
 import { api } from '../../api/client';
-import { Organization, OrganizationMember, User } from '../../types';
+import { Document, Organization, OrganizationMember, Project, User } from '../../types';
 
 export interface OrganizationManagementProps {
   currentUser: User | null;
   organizations?: Organization[];
   teams?: Organization[]; // compatibility alias
+  allProjects?: Project[];
+  documents?: Document[];
   activeOrganizationId?: string | null;
   activeTeamId?: string | null; // compatibility alias
   onSelectOrganization: (organizationId: string) => void;
   onSelectTeam?: (teamId: string) => void; // compatibility alias
+  onOpenOrganizationWorkspace?: (organizationId: string) => void;
   onNavigateToCreateOrg?: () => void;
+  onNavigateToTokens?: () => void;
   onNavigateToProjects?: () => void;
   onNavigateToTeams?: () => void;
+  onNavigateToDocuments?: () => void;
   onRefreshOrganizations: () => Promise<void>;
   onRefreshTeams?: () => Promise<void>; // compatibility alias
   onOpenAccountModal?: () => void;
   onOpenNewDocModal?: (projectId?: string) => void; // compatibility
   onViewProjectDocs?: (organizationId: string, projectId: string) => void; // compatibility
+  onViewDocument?: (docId: string) => void;
+  onEditDocument?: (docId: string) => void;
   onDeleteOrganization?: (org: Organization) => void;
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }
@@ -48,15 +56,24 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
   currentUser,
   organizations: propOrganizations,
   teams: propTeams,
+  allProjects = [],
+  documents = [],
   activeOrganizationId: propActiveOrgId,
   activeTeamId: propActiveTeamId,
   onSelectOrganization,
   onSelectTeam,
+  onOpenOrganizationWorkspace,
   onNavigateToCreateOrg,
+  onNavigateToTokens,
   onNavigateToProjects,
   onNavigateToTeams,
+  onNavigateToDocuments,
   onRefreshOrganizations,
   onRefreshTeams,
+  onOpenNewDocModal,
+  onViewProjectDocs,
+  onViewDocument,
+  onEditDocument,
   onDeleteOrganization,
   showToast,
 }) => {
@@ -281,24 +298,35 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-8">
       {/* Top Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Building2 className="w-7 h-7 text-indigo-600" />
-            <span>Organizations Workspace</span>
+            <Building2 className="w-6 h-6 text-indigo-600" />
+            <span>All Organizations</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Browse and manage your organizations, share join tokens with team members, and configure workspace roles.
+            Global overview of all your organizations, all projects, and all documents across workspaces.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onNavigateToTokens && (
+            <button
+              type="button"
+              onClick={onNavigateToTokens}
+              className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl shadow-2xs transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
+              <span>All Tokens</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setIsJoinOrgOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl shadow-2xs transition-colors cursor-pointer"
           >
             <KeyRound className="w-3.5 h-3.5 text-indigo-500" />
             <span>Join with Token</span>
@@ -308,10 +336,10 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
             <button
               type="button"
               onClick={onNavigateToCreateOrg}
-              className="flex items-center space-x-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="flex items-center space-x-1.5 px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Create New Organization</span>
+              <span>Create Organization</span>
             </button>
           )}
         </div>
@@ -325,17 +353,19 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
             type="text"
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
-            placeholder="Search by organization name, description, or token..."
+            placeholder="Search organizations by name or description..."
             className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-2xs transition-all"
           />
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-500">
-          <span>Total Organizations: <strong className="text-slate-800">{organizations.length}</strong></span>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+          <span>Organizations: <strong className="text-slate-800">{organizations.length}</strong></span>
+          <span>All Projects: <strong className="text-slate-800">{allProjects.length}</strong></span>
+          <span>All Documents: <strong className="text-slate-800">{documents.length}</strong></span>
           <button
             type="button"
             onClick={handleRefresh}
-            className="flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
+            className="flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
@@ -380,18 +410,28 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredOrgs.map((org) => {
             const isSelected = org.id === activeOrganizationId;
-            const isPersonalWs = org.name === `${currentUser?.username}_workspace`;
+            const isPersonalWs =
+              Boolean(currentUser?.username && org.name === `${currentUser.username}_workspace`) ||
+              org.name.endsWith('_workspace');
             const isOwner = Boolean(
               org.is_creator ||
               (org.created_by && currentUser?.id && org.created_by === currentUser.id) ||
               org.user_role === 'owner'
             );
             const isManager = org.user_role === 'manager';
+            const orgProjCount = allProjects.filter((p) => (p.organization_id || p.team_id) === org.id).length;
+            const orgDocCount = documents.filter((d) => {
+              const dOrg = d.organization_id || d.team_id || null;
+              if (isPersonalWs) {
+                return dOrg === org.id || (dOrg === null && d.created_by === currentUser?.id);
+              }
+              return dOrg === org.id;
+            }).length;
 
             return (
               <div
                 key={org.id}
-                className={`bg-white rounded-2xl border transition-all flex flex-col justify-between p-6 shadow-xs ${
+                className={`bg-white rounded-2xl border transition-all flex flex-col justify-between p-5 shadow-xs ${
                   isSelected
                     ? 'border-indigo-600 ring-2 ring-indigo-600/10 shadow-md'
                     : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
@@ -399,30 +439,26 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
               >
                 <div>
                   {/* Top card header */}
-                  <div className="flex items-start justify-between gap-3 mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className={`p-2 rounded-xl ${isSelected ? 'bg-indigo-600 text-white' : isPersonalWs ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}>
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className={`p-2 rounded-xl shrink-0 ${isSelected ? 'bg-indigo-600 text-white' : isPersonalWs ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}>
                         {isPersonalWs ? <Lock className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
                       </div>
-                      <div>
-                        <h3 className="text-base font-bold text-slate-900 line-clamp-1">{org.name}</h3>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                          <span>{isPersonalWs ? 'Personal Workspace' : `${org.members_count || 1} members`}</span>
-                          {!isPersonalWs && (
-                            <>
-                              <span>&bull;</span>
-                              <span>{org.projects_count || 0} projects</span>
-                              <span>&bull;</span>
-                              <span>{org.documents_count || 0} docs</span>
-                            </>
-                          )}
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-slate-900 truncate">{org.name}</h3>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-slate-500">
+                          <span>{isPersonalWs ? 'Private Personal' : `${org.members_count || 1} members`}</span>
+                          <span>&bull;</span>
+                          <span>{orgProjCount} projects</span>
+                          <span>&bull;</span>
+                          <span>{orgDocCount} docs</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                        className={`text-[12px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1 ${
                           isPersonalWs
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                             : isOwner
@@ -435,111 +471,54 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                         {isPersonalWs ? <Lock className="w-2.5 h-2.5 text-emerald-600" /> : isOwner ? <Crown className="w-2.5 h-2.5 text-purple-600" /> : isManager ? <Shield className="w-2.5 h-2.5 text-indigo-600" /> : <Users className="w-2.5 h-2.5 text-slate-500" />}
                         {isPersonalWs ? 'Personal' : isOwner ? 'Creator' : isManager ? 'Manager' : 'Member'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteOrgClick(org)}
-                        className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                        title={isPersonalWs ? 'Personal workspace cannot be deleted' : 'Delete organization'}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {!isPersonalWs && isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteOrgClick(org)}
+                          className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          title="Delete organization"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-600 line-clamp-2 min-h-[32px] mt-1 mb-4">
-                    {org.description || 'No organization description provided.'}
+                  <p className="text-xs text-slate-600 line-clamp-2 min-h-[32px] mt-1 mb-3">
+                    {isPersonalWs
+                      ? 'Private personal workspace only for you. Cannot be removed or joined externally.'
+                      : org.description || 'No organization description provided.'}
                   </p>
-
-                  {/* Join Token Box / Personal Workspace Banner */}
-                  {isPersonalWs ? (
-                    <div className="bg-slate-900 text-white rounded-xl p-3 mb-4 shadow-2xs">
-                      <div className="flex items-center justify-between text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
-                        <span className="flex items-center gap-1">
-                          <Lock className="w-3 h-3 text-emerald-400" />
-                          <span>Private Personal Org</span>
-                        </span>
-                        <span className="text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-1.5 py-0.2 rounded font-semibold">
-                          Confidential
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-300 font-medium mt-1">
-                        Private workspace exclusively for your standalone personal documents and private projects.
-                      </p>
-                      <p className="text-[9px] text-slate-400 mt-1">
-                        Closed to external members. No token sharing required.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="bg-slate-900 text-white rounded-xl p-3 mb-4 shadow-2xs">
-                      <div className="flex items-center justify-between text-[10px] font-bold text-indigo-300 uppercase tracking-wider mb-1">
-                        <span className="flex items-center gap-1">
-                          <KeyRound className="w-3 h-3" />
-                          <span>Join Token</span>
-                        </span>
-                        {isOwner && (
-                          <button
-                            type="button"
-                            onClick={() => handleRegenerateToken(org)}
-                            title="Regenerate join token"
-                            className="text-slate-400 hover:text-white transition-colors cursor-pointer"
-                          >
-                            <RefreshCw className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-emerald-300 tracking-wider">
-                          {org.join_code || '••••••••'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyJoinToken(org)}
-                          className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                          title="Copy join token"
-                        >
-                          {copiedTokenId === org.id ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                      <p className="text-[9px] text-slate-400 mt-1">
-                        Share with colleagues to invite them to this organization
-                      </p>
-                    </div>
-                  )}
                 </div>
 
                 {/* Card Actions */}
                 <div className="space-y-2 pt-3 border-t border-slate-100">
-                  {/* Select as active / current status */}
                   <div className="flex items-center justify-between">
-                    {isSelected ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
-                        <span>Active Organization</span>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectOrg(org.id)}
-                        className="text-xs font-semibold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                      >
-                        Select Organization
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenOrganizationWorkspace) {
+                          onOpenOrganizationWorkspace(org.id);
+                        } else {
+                          handleSelectOrg(org.id);
+                        }
+                      }}
+                      className="text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Open Workspace</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
 
                     {isPersonalWs ? (
                       <span className="text-xs text-slate-400 flex items-center gap-1 font-medium">
                         <Lock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Private</span>
+                        <span>Permanent</span>
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => handleOpenMembersModal(org)}
-                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
                       >
                         <Users className="w-3.5 h-3.5" />
                         <span>Members ({org.members_count || 1})</span>
@@ -548,7 +527,7 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                   </div>
 
                   {/* Quick links to Projects and Teams */}
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className={`grid ${isPersonalWs ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-1`}>
                     {onNavigateToProjects && (
                       <button
                         type="button"
@@ -556,21 +535,21 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                           handleSelectOrg(org.id);
                           onNavigateToProjects();
                         }}
-                        className="w-full flex items-center justify-center gap-1 py-1.5 px-2 bg-slate-50 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700 transition-colors cursor-pointer"
+                        className="w-full flex items-center justify-center gap-1 py-1.5 px-2 bg-slate-50 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-700 transition-colors cursor-pointer"
                       >
                         <FolderKanban className="w-3 h-3 text-amber-600" />
                         <span>Projects</span>
                       </button>
                     )}
 
-                    {onNavigateToTeams && (
+                    {!isPersonalWs && onNavigateToTeams && (
                       <button
                         type="button"
                         onClick={() => {
                           handleSelectOrg(org.id);
                           onNavigateToTeams();
                         }}
-                        className="w-full flex items-center justify-center gap-1 py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-800 hover:border-indigo-200 border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700 transition-colors cursor-pointer"
+                        className="w-full flex items-center justify-center gap-1 py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-800 hover:border-indigo-200 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-700 transition-colors cursor-pointer"
                       >
                         <Layers className="w-3 h-3 text-indigo-600" />
                         <span>Formations</span>
@@ -583,6 +562,154 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
           })}
         </div>
       )}
+
+      {/* All Projects & All Documents Across All Organizations */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+        {/* All Projects (7 cols) */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                <FolderKanban className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">All Projects ({allProjects.length})</h2>
+                <p className="text-xs text-slate-500">Projects across all organizations and your personal workspace</p>
+              </div>
+            </div>
+            {onNavigateToProjects && (
+              <button
+                type="button"
+                onClick={onNavigateToProjects}
+                className="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+              >
+                <span>View All Projects</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {allProjects.length === 0 ? (
+            <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+              No projects across your organizations yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {allProjects.map((project) => {
+                const pOrgId = project.organization_id || project.team_id || '';
+                const parentOrg = organizations.find((o) => o.id === pOrgId);
+                return (
+                  <div
+                    key={project.id}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-blue-300 transition-all flex flex-col justify-between gap-2"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 truncate">
+                          {parentOrg?.name || 'Workspace'}
+                        </span>
+                        <span className="text-[12px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full shrink-0">
+                          {project.documents_count || 0} docs
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900 mt-1.5 truncate">{project.name}</h4>
+                      <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                        {project.description || 'No description.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => onViewProjectDocs && onViewProjectDocs(pOrgId, project.id)}
+                        className="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+                      >
+                        Documents &rarr;
+                      </button>
+                      {onOpenNewDocModal && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenNewDocModal(project.id)}
+                          className="text-xs font-medium text-slate-600 hover:text-blue-600 cursor-pointer"
+                        >
+                          + New Doc
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* All Documents (5 cols) */}
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">All Documents ({documents.length})</h2>
+                <p className="text-xs text-slate-500">Documents across all workspaces</p>
+              </div>
+            </div>
+            {onNavigateToDocuments && (
+              <button
+                type="button"
+                onClick={onNavigateToDocuments}
+                className="text-xs font-medium text-emerald-700 hover:text-emerald-900 flex items-center gap-1 cursor-pointer"
+              >
+                <span>Open Catalog</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {documents.length === 0 ? (
+            <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+              No documents created yet.
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+              {documents.map((doc) => {
+                const dOrgId = doc.organization_id || doc.team_id || null;
+                const dOrg = dOrgId ? organizations.find((o) => o.id === dOrgId) : null;
+                return (
+                  <div
+                    key={doc.id}
+                    onClick={() => {
+                      if (
+                        (doc.format === 'docx' ||
+                          doc.format === 'pdf' ||
+                          doc.format === 'markdown_file' ||
+                          doc.format === 'latex') &&
+                        onEditDocument
+                      ) {
+                        onEditDocument(doc.id);
+                      } else if (onViewDocument) {
+                        onViewDocument(doc.id);
+                      }
+                    }}
+                    className="cursor-pointer p-3 rounded-xl border border-slate-100 hover:border-slate-300 hover:bg-slate-50/80 transition-all"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-800 truncate">{doc.title}</span>
+                      <span className="text-[11.5px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                        {dOrg?.name || 'Personal'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[12px] text-slate-400 mt-1">
+                      <span className="truncate">{doc.template_title}</span>
+                      <span>{new Date(doc.updated_at).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Join Organization Modal */}
       {isJoinOrgOpen && (
@@ -616,7 +743,7 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                   autoFocus
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[13px] text-slate-500 mt-1">
                   Paste the join token provided by your Organization Creator.
                 </p>
               </div>
@@ -718,16 +845,16 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                           <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             <span>{member.name || member.username || 'User'}</span>
                             {member.user_id === currentUser?.id && (
-                              <span className="text-[10px] text-slate-400 font-normal">(You)</span>
+                              <span className="text-[12px] text-slate-400 font-normal">(You)</span>
                             )}
                           </div>
-                          <div className="text-[10px] text-slate-500 font-mono">{member.email}</div>
+                          <div className="text-[12px] text-slate-500 font-mono">{member.email}</div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[12px] font-bold ${
                             isCurrentMemberOwner
                               ? 'bg-purple-100 text-purple-800'
                               : member.role === 'manager'
@@ -743,7 +870,7 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleMemberRole(member)}
-                              className="px-2 py-1 text-[10px] font-semibold text-indigo-600 hover:bg-indigo-50 rounded transition-colors cursor-pointer"
+                              className="px-2 py-1 text-[12px] font-semibold text-indigo-600 hover:bg-indigo-50 rounded transition-colors cursor-pointer"
                               title={`Change to ${member.role === 'manager' ? 'member' : 'manager'}`}
                             >
                               Toggle Role
@@ -833,7 +960,7 @@ export const OrganizationManagement: React.FC<OrganizationManagementProps> = ({
                       >
                         <div>
                           <div className="font-semibold">{u.name || u.username}</div>
-                          <div className="text-[10px] text-slate-400">{u.email}</div>
+                          <div className="text-[12px] text-slate-400">{u.email}</div>
                         </div>
                         {isSelected && <Check className="w-4 h-4 text-indigo-600" />}
                       </button>

@@ -23,7 +23,7 @@ import {
   ArrowRight,
   Info,
   ChevronDown,
-  User as UserIcon,
+  Lock,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import {
@@ -75,12 +75,24 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
   const [isOrgDropdownOpen, setIsOrgDropdownOpen] = useState(false);
   const orgDropdownRef = useRef<HTMLDivElement>(null);
 
-  const activeOrg = organizations.find((o) => o.id === selectedOrgId) || null;
+  const isPersonalWsOrg = (org?: Organization | null) =>
+    Boolean(
+      org &&
+        ((currentUser?.username && org.name === `${currentUser.username}_workspace`) ||
+          org.name.endsWith('_workspace'))
+    );
+
+  const isAllOrgsMode = selectedOrgId === 'all';
+  const activeOrg = !isAllOrgsMode ? organizations.find((o) => o.id === selectedOrgId) || null : null;
+  const isPersonalActiveOrg = isPersonalWsOrg(activeOrg);
   const isUserOrgCreator = Boolean(
-    orgDetails?.is_creator ||
-    (orgDetails?.created_by && currentUser?.id && orgDetails.created_by === currentUser.id) ||
-    activeOrg?.is_creator ||
-    (activeOrg?.created_by && currentUser?.id && activeOrg.created_by === currentUser.id)
+    !isAllOrgsMode &&
+      !isPersonalActiveOrg &&
+      (orgDetails?.is_creator ||
+        (orgDetails?.created_by && currentUser?.id && orgDetails.created_by === currentUser.id) ||
+        activeOrg?.is_creator ||
+        (activeOrg?.created_by && currentUser?.id && activeOrg.created_by === currentUser.id) ||
+        activeOrg?.user_role === 'owner')
   );
   const creatorDisplayName =
     orgDetails?.creator_name ||
@@ -146,6 +158,27 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
   const loadOrgData = async (orgId: string) => {
     try {
       setLoading(true);
+      if (orgId === 'all') {
+        const sharedOrgs = organizations.filter((o) => !isPersonalWsOrg(o));
+        const allSetsArrays = await Promise.all(
+          sharedOrgs.map(async (org) => {
+            try {
+              return await api.listTeamAssignmentSets(org.id);
+            } catch {
+              return [];
+            }
+          })
+        );
+        setSetsList(allSetsArrays.flat());
+        setOrgDetails(null);
+        return;
+      }
+      const targetOrg = organizations.find((o) => o.id === orgId);
+      if (isPersonalWsOrg(targetOrg)) {
+        setSetsList([]);
+        setOrgDetails(targetOrg || null);
+        return;
+      }
       const [setsData, orgData] = await Promise.all([
         api.listTeamAssignmentSets(orgId),
         api.getOrganization(orgId),
@@ -406,11 +439,15 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-gray-200 dark:border-gray-800">
         <div>
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
-            <Building2 className="w-4 h-4 text-indigo-500" />
-            <span>Organization Staffing</span>
+            {isPersonalActiveOrg ? (
+              <Lock className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <Building2 className="w-4 h-4 text-indigo-500" />
+            )}
+            <span>{isAllOrgsMode ? 'All Workspaces' : isPersonalActiveOrg ? 'Personal Workspace' : 'Organization Staffing'}</span>
             <span>&bull;</span>
             <span className="font-medium text-gray-900 dark:text-gray-200">
-              {activeOrg?.name || 'Select Organization'}
+              {isAllOrgsMode ? 'All Organizations' : activeOrg?.name || 'Workspace'}
             </span>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -418,104 +455,38 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
             Team Formations & Squads
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-3xl">
-            Create a <strong>Team Formation</strong> first, add functional <strong>Teams (Squads)</strong> within the formation, and staff them with users from the organization. Reusable formations can be associated with projects on the Projects page.
+            {isPersonalActiveOrg
+              ? 'Personal workspaces are private to you and closed to external members.'
+              : 'Create a Team Formation first, add functional Teams (Squads) within the formation, and staff them with users from the organization.'}
           </p>
         </div>
 
-        {/* Organization Switcher & Actions */}
+        {/* Active Workspace Badge & Actions */}
         <div className="flex items-center gap-3 flex-wrap">
-          {/* Interactive Organization Switcher */}
-          <div className="relative" ref={orgDropdownRef}>
-            <button
-              type="button"
-              onClick={() => setIsOrgDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:border-indigo-400 rounded-xl text-xs font-semibold text-gray-800 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
-              title="Switch Organization"
-            >
+          <div className="flex items-center gap-2 px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200">
+            {isPersonalActiveOrg ? (
+              <Lock className="w-4 h-4 text-emerald-600" />
+            ) : (
               <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span className="font-bold truncate max-w-[150px]">
-                {activeOrg?.name || 'Select Organization'}
-              </span>
-              <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 ${
-                  isUserOrgCreator
-                    ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600'
-                }`}
-              >
-                {isUserOrgCreator ? <Crown className="w-2.5 h-2.5 text-purple-600" /> : <Users className="w-2.5 h-2.5 text-gray-500" />}
-                {isUserOrgCreator ? 'Creator' : 'Member'}
-              </span>
-              <ChevronDown className={`w-3.5 h-3.5 text-gray-500 transition-transform ${isOrgDropdownOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {isOrgDropdownOpen && (
-              <div className="absolute right-0 mt-1.5 w-72 bg-white dark:bg-gray-850 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl z-50 py-2">
-                <div className="px-3.5 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800">
-                  Switch Organization ({organizations.length})
-                </div>
-                <div className="max-h-60 overflow-y-auto py-1">
-                  {organizations.map((org) => {
-                    const isSelected = org.id === selectedOrgId;
-                    const isCreator = Boolean(
-                      org.is_creator ||
-                      (org.created_by && currentUser?.id && org.created_by === currentUser.id) ||
-                      (org.user_role === 'owner')
-                    );
-                    return (
-                      <button
-                        key={org.id}
-                        type="button"
-                        onClick={() => handleOrgChange(org.id)}
-                        className={`w-full flex items-center justify-between px-3.5 py-2 text-left text-xs transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200 font-bold'
-                            : 'hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <Building2 className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-indigo-600' : 'text-gray-400'}`} />
-                          <div className="truncate">
-                            <div className="truncate font-medium">{org.name}</div>
-                            <div className="text-[10px] text-gray-400">
-                              {isCreator ? 'You created this organization' : `Created by ${org.creator_name || org.creator_username || 'another user'}`}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex items-center gap-1 ${
-                              isCreator
-                                ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300'
-                                : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
-                            }`}
-                          >
-                            {isCreator ? <Crown className="w-2.5 h-2.5 text-purple-600" /> : <Users className="w-2.5 h-2.5 text-gray-500" />}
-                            {isCreator ? 'Creator' : 'Member'}
-                          </span>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600" />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             )}
+            <span className="font-semibold">
+              {isAllOrgsMode ? 'All Organizations' : activeOrg?.name || 'Workspace'}
+            </span>
           </div>
 
           <button
             onClick={() => selectedOrgId && loadOrgData(selectedOrgId)}
             disabled={loading}
-            className="p-2 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors"
+            className="p-2 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer"
             title="Refresh Data"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
 
-          {isUserOrgCreator && (
+          {!isAllOrgsMode && !isPersonalActiveOrg && isUserOrgCreator && (
             <button
               onClick={() => setIsCreateSetOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium transition-colors shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Create Team Formation
@@ -525,7 +496,22 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
       </div>
 
       {/* Role Banner */}
-      {!isUserOrgCreator ? (
+      {isPersonalActiveOrg ? (
+        <div className="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+          <Lock className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+          <div className="text-xs text-emerald-900">
+            <span className="font-semibold block text-sm">Private Personal Workspace</span>
+            <strong>{activeOrg?.name}</strong> is strictly private to your account and closed to external members. Switch to a shared organization in the top <strong>Organization</strong> menu to create or view multi-member team formations.
+          </div>
+        </div>
+      ) : isAllOrgsMode ? (
+        <div className="mt-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-2 text-xs text-indigo-900">
+          <Building2 className="w-4 h-4 text-indigo-600 flex-shrink-0" />
+          <span>
+            <strong>All Organizations Mode:</strong> Viewing team formations across all your shared organizations. Switch to a specific organization in the top <strong>Organization</strong> menu to create or edit formations.
+          </span>
+        </div>
+      ) : !isUserOrgCreator ? (
         <div className="mt-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3">
           <Shield className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
           <div className="text-xs text-amber-800 dark:text-amber-300">
@@ -603,6 +589,11 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
                             Team Formation
                           </span>
+                          {isAllOrgsMode && (
+                            <span className="px-2 py-0.5 rounded text-[12px] font-medium bg-slate-100 text-slate-700">
+                              {organizations.find((o) => o.id === set.organization_id)?.name || 'Organization'}
+                            </span>
+                          )}
                           <span className="text-xs text-gray-500 dark:text-gray-400">
                             {teams.length} {teams.length === 1 ? 'Team' : 'Teams'}
                           </span>
@@ -793,13 +784,13 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                           className="flex items-center justify-between py-1 px-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-gray-700/60 text-xs"
                                         >
                                           <div className="flex items-center gap-2 truncate">
-                                            <div className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-[10px]">
+                                            <div className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-[12px]">
                                               {(m.name || m.username || 'U')[0].toUpperCase()}
                                             </div>
                                             <span className="font-medium text-gray-900 dark:text-white truncate">
                                               {m.name || m.username}
                                             </span>
-                                            <span className="text-gray-400 text-[11px] truncate">
+                                            <span className="text-gray-400 text-[13px] truncate">
                                               @{m.username}
                                             </span>
                                           </div>
@@ -810,7 +801,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                                 <button
                                                   onClick={() => handleToggleMemberRole(team.id, m.user_id, m.role)}
                                                   title={`Click to switch to ${m.role === 'lead' ? 'Member' : 'Lead'}`}
-                                                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors flex items-center gap-1 ${
+                                                  className={`px-1.5 py-0.5 rounded text-[12px] font-semibold transition-colors flex items-center gap-1 ${
                                                     m.role === 'lead'
                                                       ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 hover:bg-purple-200'
                                                       : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200'
@@ -830,7 +821,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                               </>
                                             ) : (
                                               <span
-                                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 ${
+                                                className={`px-1.5 py-0.5 rounded text-[12px] font-semibold flex items-center gap-1 ${
                                                   m.role === 'lead'
                                                     ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300'
                                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'

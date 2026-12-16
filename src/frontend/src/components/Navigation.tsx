@@ -14,6 +14,8 @@ import {
   Crown,
   Check,
   Plus,
+  PlusCircle,
+  KeyRound,
   Lock,
   Send,
 } from 'lucide-react';
@@ -26,6 +28,8 @@ interface NavigationProps {
   activeOrganizationId?: string | null;
   onSelectOrganization?: (orgId: string) => void;
   onNavigate: (view: string) => void;
+  onOpenJoinOrganization?: () => void;
+  onOpenNewDocModal?: () => void;
   onOpenAuthModal: () => void;
   onOpenAccountModal: () => void;
   onLogout: () => void;
@@ -38,6 +42,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   activeOrganizationId,
   onSelectOrganization,
   onNavigate,
+  onOpenJoinOrganization,
+  onOpenNewDocModal,
   onOpenAuthModal,
   onOpenAccountModal,
   onLogout,
@@ -64,44 +70,10 @@ export const Navigation: React.FC<NavigationProps> = ({
     };
   }, []);
 
-  const activeOrg = organizations.find((o) => o.id === activeOrganizationId) || null;
-  const isCreatorOfActiveOrg = Boolean(
-    activeOrg?.is_creator ||
-    (activeOrg?.created_by && currentUser?.id && activeOrg.created_by === currentUser.id) ||
-    (activeOrg?.user_role === 'owner')
-  );
-
-  const getViewLabel = () => {
-    switch (currentView) {
-      case 'home':
-        return 'Personal Home';
-      case 'documents':
-      case 'edit_document':
-      case 'view_document':
-        return 'Documents';
-      case 'submissions':
-        return 'Submissions Hub';
-      case 'templates':
-      case 'create_template':
-      case 'edit_template':
-        return 'Templates';
-      case 'projects':
-        return 'Projects';
-      case 'organizations':
-        return 'Organizations';
-      case 'create_organization':
-        return 'Create Organization';
-      case 'teams':
-        return 'Team Formations';
-      default:
-        return 'Menu';
-    }
-  };
-
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-300 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between min-h-16 py-2 gap-2">
           {/* Left Brand Logo, Org Switcher & Navigation Dropdown Menu */}
           <div className="flex items-center space-x-3 sm:space-x-4">
             <div
@@ -114,7 +86,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               <div>
                 <span className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-1.5">
                   DocForge
-                  <span className="text-[10px] px-1.5 py-0.5 bg-blue-100 text-blue-800 font-semibold uppercase tracking-wider border border-blue-200 rounded">
+                  <span className="text-[12px] px-1.5 py-0.5 bg-blue-100 text-blue-800 font-semibold uppercase tracking-wider border border-blue-200 rounded">
                     v2.0
                   </span>
                 </span>
@@ -127,7 +99,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsOrgMenuOpen((prev) => !prev)}
-                  className={`flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                  className={`flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                     isOrgMenuOpen
                       ? 'bg-indigo-50 border-indigo-400 text-indigo-700'
                       : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-800'
@@ -135,37 +107,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   title="Switch Active Organization"
                 >
                   <Building2 className="w-4 h-4 text-indigo-600 flex-shrink-0" />
-                  <span className="font-bold truncate max-w-[100px] sm:max-w-[160px]">
-                    {activeOrg?.name || 'Select Organization'}
-                  </span>
-                  {activeOrg && (
-                    <span
-                      className={`hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        activeOrg.name === `${currentUser?.username}_workspace`
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                          : isCreatorOfActiveOrg
-                          ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
-                      }`}
-                    >
-                      {activeOrg.name === `${currentUser?.username}_workspace` ? (
-                        <>
-                          <Lock className="w-2.5 h-2.5 text-emerald-600" />
-                          Personal
-                        </>
-                      ) : isCreatorOfActiveOrg ? (
-                        <>
-                          <Crown className="w-2.5 h-2.5 text-purple-600" />
-                          Creator
-                        </>
-                      ) : (
-                        <>
-                          <Users className="w-2.5 h-2.5 text-slate-500" />
-                          Member
-                        </>
-                      )}
-                    </span>
-                  )}
+                  <span className="font-medium">Organization</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-150 ${
                       isOrgMenuOpen ? 'rotate-180' : ''
@@ -174,8 +116,8 @@ export const Navigation: React.FC<NavigationProps> = ({
                 </button>
 
                 {isOrgMenuOpen && (
-                  <div className="absolute left-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 py-2 text-slate-800">
-                    <div className="px-3.5 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                  <div className="absolute left-0 mt-1.5 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 py-2 text-slate-800">
+                    <div className="px-3.5 py-1.5 text-[13px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                       Switch Organization ({organizations.length})
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1">
@@ -214,7 +156,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                                 />
                                 <div className="truncate">
                                   <div className="truncate font-medium">{org.name}</div>
-                                  <div className="text-[10px] text-slate-400">
+                                  <div className="text-[12px] text-slate-400">
                                     {isPersonalWs
                                       ? 'Personal Private Workspace'
                                       : isOrgCreator
@@ -225,7 +167,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                               </div>
                               <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex items-center gap-1 ${
+                                  className={`px-1.5 py-0.5 rounded text-[11.5px] font-bold flex items-center gap-1 ${
                                     isPersonalWs
                                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                       : isOrgCreator
@@ -256,21 +198,47 @@ export const Navigation: React.FC<NavigationProps> = ({
                           onNavigate('create_organization');
                           setIsOrgMenuOpen(false);
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Create New Organization</span>
+                        <span>Create Organization</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
+                          if (onSelectOrganization) onSelectOrganization('all');
                           onNavigate('organizations');
                           setIsOrgMenuOpen(false);
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+                        className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer ${
+                          activeOrganizationId === 'all'
+                            ? 'bg-indigo-50 text-indigo-900 font-bold'
+                            : 'font-medium text-slate-600 hover:bg-slate-50'
+                        }`}
                       >
-                        <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                        <span>All Organizations & Tokens</span>
+                        <span className="flex items-center gap-2">
+                          <Building2 className={`w-3.5 h-3.5 ${activeOrganizationId === 'all' ? 'text-indigo-600' : 'text-slate-400'}`} />
+                          <span>All Organizations</span>
+                        </span>
+                        {activeOrganizationId === 'all' && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigate('tokens');
+                          setIsOrgMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer ${
+                          currentView === 'tokens'
+                            ? 'bg-indigo-50 text-indigo-900 font-bold'
+                            : 'font-medium text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <KeyRound className={`w-3.5 h-3.5 ${currentView === 'tokens' ? 'text-indigo-600' : 'text-slate-400'}`} />
+                          <span>All Tokens</span>
+                        </span>
+                        {currentView === 'tokens' && <Check className="w-3.5 h-3.5 text-indigo-600" />}
                       </button>
                     </div>
                   </div>
@@ -283,16 +251,15 @@ export const Navigation: React.FC<NavigationProps> = ({
               <button
                 type="button"
                 onClick={() => setIsMenuOpen((prev) => !prev)}
-                className={`flex items-center space-x-2 px-3 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`flex items-center space-x-2 px-3 py-2 text-xs font-medium border transition-colors cursor-pointer ${
                   isMenuOpen
                     ? 'bg-blue-50 border-blue-400 text-blue-700'
                     : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
                 }`}
-                title="Open Navigation Menu"
+                title="Open Work Menu"
               >
                 <Menu className="w-4 h-4 text-slate-700" />
-                <span className="hidden sm:inline font-bold">Menu: {getViewLabel()}</span>
-                <span className="sm:hidden font-bold">Menu</span>
+                <span className="font-medium">Work</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-slate-600 transition-transform duration-150 ${
                     isMenuOpen ? 'rotate-180' : ''
@@ -301,7 +268,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               </button>
 
               {isMenuOpen && (
-                <div className="absolute left-0 mt-1 w-64 bg-white border border-slate-300 shadow-lg z-50 py-1.5 text-slate-800">
+                <div className="absolute left-0 mt-1 w-80 sm:w-96 bg-white border border-slate-300 shadow-lg z-50 py-1.5 text-slate-800">
                   {currentUser && (
                     <button
                       type="button"
@@ -317,8 +284,8 @@ export const Navigation: React.FC<NavigationProps> = ({
                     >
                       <Home className="w-4 h-4 text-blue-600" />
                       <div>
-                        <div className="font-semibold">Personal Home</div>
-                        <div className="text-[10px] text-slate-400">Your organizations, projects, and dashboard</div>
+                        <div className="font-semibold">Home</div>
+                        <div className="text-[12px] text-slate-400">Active workspace overview and dashboard</div>
                       </div>
                     </button>
                   )}
@@ -340,7 +307,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <FileText className="w-4 h-4 text-indigo-600" />
                     <div>
                       <div className="font-semibold">Documents</div>
-                      <div className="text-[10px] text-slate-400">View and create organization documentation</div>
+                      <div className="text-[12px] text-slate-400">View and create organization documentation</div>
                     </div>
                   </button>
 
@@ -360,7 +327,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                       <Send className="w-4 h-4 text-blue-600" />
                       <div>
                         <div className="font-semibold">Submissions Hub</div>
-                        <div className="text-[10px] text-slate-400">Review all participant and team deliverables</div>
+                        <div className="text-[12px] text-slate-400">Review all participant and team deliverables</div>
                       </div>
                     </button>
                   )}
@@ -382,7 +349,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <LayoutTemplate className="w-4 h-4 text-emerald-600" />
                     <div>
                       <div className="font-semibold">Templates</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[12px] text-slate-400">
                         {currentUser ? 'Public and organization template catalog' : 'Public document template pool'}
                       </div>
                     </div>
@@ -405,26 +372,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                         <FolderKanban className="w-4 h-4 text-amber-600" />
                         <div>
                           <div className="font-semibold">Projects</div>
-                          <div className="text-[10px] text-slate-400">Project assignments, squads, & staffing</div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onNavigate('organizations');
-                          setIsMenuOpen(false);
-                        }}
-                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-xs font-medium text-left transition-colors cursor-pointer ${
-                          currentView === 'organizations'
-                            ? 'bg-indigo-50 text-indigo-700 font-bold border-l-4 border-indigo-600'
-                            : 'hover:bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        <Building2 className="w-4 h-4 text-purple-600" />
-                        <div>
-                          <div className="font-semibold">Organizations</div>
-                          <div className="text-[10px] text-slate-400">Manage memberships, organization creation, & roles</div>
+                          <div className="text-[12px] text-slate-400">Project assignments, squads, & staffing</div>
                         </div>
                       </button>
 
@@ -443,7 +391,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                         <Users className="w-4 h-4 text-indigo-600" />
                         <div>
                           <div className="font-semibold">Team Formations</div>
-                          <div className="text-[10px] text-slate-400">Manage squads & reusable team formations</div>
+                          <div className="text-[12px] text-slate-400">Manage squads & reusable team formations</div>
                         </div>
                       </button>
                     </>
@@ -454,7 +402,36 @@ export const Navigation: React.FC<NavigationProps> = ({
           </div>
 
           {/* Right Action & User Controls */}
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-2 sm:space-x-2.5">
+            {currentUser && (
+              <div className="flex items-center space-x-2">
+                {onOpenJoinOrganization && (
+                  <button
+                    type="button"
+                    onClick={onOpenJoinOrganization}
+                    data-testid="navbar-join-org-btn"
+                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-indigo-700 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-300 rounded-lg transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-indigo-600 flex-shrink-0" />
+                    <span className="hidden sm:inline">Join Organization</span>
+                    <span className="sm:hidden">Join</span>
+                  </button>
+                )}
+                {onOpenNewDocModal && (
+                  <button
+                    type="button"
+                    onClick={onOpenNewDocModal}
+                    data-testid="navbar-new-doc-btn"
+                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span className="hidden sm:inline">New Document</span>
+                    <span className="sm:hidden">New Doc</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* User Account / Auth Profile Button */}
             {currentUser ? (
               <div className="flex items-center space-x-1.5 border-l border-slate-200 pl-2.5">
@@ -463,20 +440,13 @@ export const Navigation: React.FC<NavigationProps> = ({
                   className="flex items-center space-x-2 p-1.5 hover:bg-slate-100 transition-colors text-left cursor-pointer border border-transparent hover:border-slate-200"
                   title="Click to view account and switch user type"
                 >
-                  <div className="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-8 h-8 bg-slate-900 text-white flex items-center justify-center font-semibold text-xs">
                     {(currentUser.name || currentUser.username).charAt(0).toUpperCase()}
                   </div>
-                  <div className="hidden xl:block">
-                    <div className="text-xs font-bold text-slate-800 leading-none">
+                  <div className="hidden sm:block">
+                    <div className="text-xs font-medium text-slate-800">
                       {currentUser.name || currentUser.username}
                     </div>
-                    <span
-                      className={`text-[9px] font-bold uppercase tracking-wider ${
-                        currentUser.user_type === 'organizer' ? 'text-indigo-600' : 'text-emerald-600'
-                      }`}
-                    >
-                      {currentUser.user_type}
-                    </span>
                   </div>
                 </button>
 

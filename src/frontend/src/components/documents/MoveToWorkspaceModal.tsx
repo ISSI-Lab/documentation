@@ -162,7 +162,7 @@ export const MoveToWorkspaceModal: React.FC<MoveToWorkspaceModalProps> = ({
                   <ArrowRight className="w-3.5 h-3.5 text-indigo-600" />
                   <span>Move Document</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[13px] text-slate-500 mt-1">
                   Moves this live document and version history into the target workspace.
                 </p>
               </button>
@@ -181,7 +181,7 @@ export const MoveToWorkspaceModal: React.FC<MoveToWorkspaceModalProps> = ({
                   <Copy className="w-3.5 h-3.5 text-indigo-600" />
                   <span>Copy to Workspace</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[13px] text-slate-500 mt-1">
                   Clones a shared editable copy while keeping your personal original private.
                 </p>
               </button>

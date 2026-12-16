@@ -121,7 +121,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               <span className="text-sm font-semibold text-slate-800 truncate block max-w-xs sm:max-w-md">
                 {document.title}
               </span>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <div className="flex items-center gap-1.5 text-[13px] text-slate-400">
                 <span>{isPersonal ? 'Personal Doc' : 'Project Shared Doc'}</span>
                 {document.is_submittable && (
                   <>
@@ -233,7 +233,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 <span>Creator Review & Submissions</span>
                 {document.submissions_count !== undefined && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                    className={`text-[12px] px-1.5 py-0.2 rounded-full font-bold ${
                       activeTab === 'submissions'
                         ? 'bg-white text-blue-700'
                         : 'bg-slate-200 text-slate-700'
@@ -291,7 +291,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               <div className="p-4 rounded-xl border bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                    <span className="text-[13px] font-bold uppercase tracking-wider text-blue-800">
                       Submittable Deliverable
                     </span>
                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white text-blue-700 border border-blue-200">
@@ -375,7 +375,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   </span>
                 </div>
 
-                <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mb-4">
+                <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-4">
                   {document.title}
                 </h1>
 
@@ -400,7 +400,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                       <span>•</span>
                       <div className="flex items-center gap-1">
                         {document.tags.map((tag, idx) => (
-                          <span key={idx} className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[11px]">
+                          <span key={idx} className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[13px]">
                             #{tag}
                           </span>
                         ))}

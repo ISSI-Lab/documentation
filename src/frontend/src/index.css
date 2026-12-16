@@ -2,6 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    font-family: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-size: 1rem;
+    line-height: 1.6;
+    font-weight: 400;
+    letter-spacing: -0.011em;
+    color: #0d0d0d;
+  }
+
+  b,
+  strong {
+    font-weight: 600;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+    letter-spacing: -0.018em;
+  }
+}
+
 /* Material UI Paper Style - No rounded corners across all elements */
 *, *::before, *::after {
   border-radius: 0px !important;
@@ -20,25 +52,37 @@
   }
 }
 
-/* Custom markdown rendering styles */
+/* Custom markdown rendering styles (ChatGPT-inspired prose) */
+.prose-custom {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #0d0d0d;
+}
+
+.prose-custom strong,
+.prose-custom b {
+  font-weight: 600;
+  color: #0d0d0d;
+}
+
 .prose-custom h1 {
-  @apply text-3xl font-bold text-slate-900 mt-6 mb-4 border-b border-slate-200 pb-2;
+  @apply text-2xl font-bold text-slate-900 mt-6 mb-3 border-b border-slate-200 pb-2 tracking-tight;
 }
 
 .prose-custom h2 {
-  @apply text-2xl font-semibold text-slate-800 mt-6 mb-3 border-b border-slate-100 pb-1;
+  @apply text-xl font-bold text-slate-900 mt-6 mb-2.5 border-b border-slate-100 pb-1 tracking-tight;
 }
 
 .prose-custom h3 {
-  @apply text-xl font-semibold text-slate-800 mt-4 mb-2;
+  @apply text-lg font-bold text-slate-900 mt-5 mb-2 tracking-tight;
 }
 
 .prose-custom h4 {
-  @apply text-lg font-medium text-slate-700 mt-3 mb-1;
+  @apply text-base font-bold text-slate-800 mt-4 mb-1.5;
 }
 
 .prose-custom p {
-  @apply text-slate-700 leading-relaxed mb-4;
+  @apply text-slate-800 leading-7 mb-4;
 }
 
 .prose-custom ul {

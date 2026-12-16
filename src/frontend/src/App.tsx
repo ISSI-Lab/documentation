@@ -12,11 +12,12 @@ import { CreateDocumentModal } from './components/documents/CreateDocumentModal'
 import { AuthModal } from './components/auth/AuthModal';
 import { AccountModal } from './components/auth/AccountModal';
 import { OrganizationManagement } from './components/organizations/OrganizationManagement';
+import { OrganizationTokensPage } from './components/organizations/OrganizationTokensPage';
 import { CreateOrganizationPage } from './components/organizations/CreateOrganizationPage';
 import { ProjectManagement } from './components/projects/ProjectManagement';
 import { TeamManagement } from './components/teams/TeamManagement';
 import { CreatorSubmissionsPage } from './components/submissions/CreatorSubmissionsPage';
-import { AlertTriangle, Check } from 'lucide-react';
+import { AlertTriangle, Check, KeyRound } from 'lucide-react';
 import { DeleteDocumentModal } from './components/documents/DeleteDocumentModal';
 import { LatexDocumentEditor } from './components/documents/latex/LatexDocumentEditor';
 import { CreateLatexDocumentModal } from './components/documents/latex/CreateLatexDocumentModal';
@@ -48,6 +49,7 @@ type ViewMode =
   | 'templates'
   | 'projects'
   | 'organizations'
+  | 'tokens'
   | 'create_organization'
   | 'teams'
   | 'create_template'
@@ -96,6 +98,9 @@ export const App: React.FC = () => {
   const [modalInitialLatexTemplateId, setModalInitialLatexTemplateId] = useState<string | null>(null);
   const [isCreateWordModalOpen, setIsCreateWordModalOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isJoinOrgModalOpen, setIsJoinOrgModalOpen] = useState(false);
+  const [globalJoinCodeInput, setGlobalJoinCodeInput] = useState('');
+  const [joiningGlobalOrg, setJoiningGlobalOrg] = useState(false);
   const [documentPendingWorkspaceMove, setDocumentPendingWorkspaceMove] = useState<Document | null>(null);
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -163,7 +168,7 @@ export const App: React.FC = () => {
       return;
     }
     try {
-      const list = await api.listProjects(orgId);
+      const list = await api.listProjects(orgId === 'all' ? undefined : orgId);
       setProjects(list);
       if (activeProjectId && !list.some((p) => p.id === activeProjectId)) {
         setActiveProjectId(null);
@@ -254,6 +259,27 @@ export const App: React.FC = () => {
   const handleUserUpdated = (updatedUser: User) => {
     setCurrentUser(updatedUser);
     showToast(`Account updated! Role is now ${updatedUser.user_type}.`);
+  };
+
+  const handleGlobalJoinOrgSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!globalJoinCodeInput.trim()) return;
+    try {
+      setJoiningGlobalOrg(true);
+      const res = await api.joinOrganization({ join_code: globalJoinCodeInput.trim() });
+      showToast(res.message, 'success');
+      setGlobalJoinCodeInput('');
+      setIsJoinOrgModalOpen(false);
+      await loadOrganizations();
+      if (res.organization?.id) {
+        setActiveOrganizationId(res.organization.id);
+        setActiveProjectId(null);
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Failed to join organization', 'error');
+    } finally {
+      setJoiningGlobalOrg(false);
+    }
   };
 
   // Template Handlers
@@ -515,7 +541,20 @@ export const App: React.FC = () => {
     setCurrentView('edit_document');
   };
 
-  const activeOrganization = organizations.find((o) => o.id === activeOrganizationId) || null;
+  const personalOrganization =
+    organizations.find(
+      (o) =>
+        (currentUser?.username && o.name === `${currentUser.username}_workspace`) ||
+        o.name.endsWith('_workspace')
+    ) || null;
+  const activeOrganization =
+    activeOrganizationId && activeOrganizationId !== 'all'
+      ? organizations.find((o) => o.id === activeOrganizationId) || null
+      : null;
+  const resolvedSingleOrgId =
+    activeOrganizationId && activeOrganizationId !== 'all'
+      ? activeOrganizationId
+      : personalOrganization?.id || organizations[0]?.id || null;
   const activeDoc = documents.find((d) => d.id === activeDocId) || null;
   const activeTemplate =
     templates.find((t) => t.id === (activeDoc?.template_id || activeTemplateId)) || null;
@@ -557,8 +596,32 @@ export const App: React.FC = () => {
           onSelectOrganization={(orgId) => {
             setActiveOrganizationId(orgId);
             setActiveProjectId(null);
+            if (
+              orgId !== 'all' &&
+              (currentView === 'organizations' ||
+                currentView === 'tokens' ||
+                currentView === 'create_organization')
+            ) {
+              setCurrentView('home');
+            }
           }}
-          onNavigate={(view) => setCurrentView(view as ViewMode)}
+          onNavigate={(view) => {
+            if (view === 'home' && activeOrganizationId === 'all') {
+              setCurrentView('organizations');
+              return;
+            }
+            if (view === 'organizations') {
+              setActiveOrganizationId('all');
+              setActiveProjectId(null);
+            }
+            setCurrentView(view as ViewMode);
+          }}
+          onOpenJoinOrganization={() => setIsJoinOrgModalOpen(true)}
+          onOpenNewDocModal={() => {
+            setModalInitialTemplateId(null);
+            setModalInitialProjectId(activeProjectId);
+            setIsCreateModalOpen(true);
+          }}
           onOpenAuthModal={() => setIsAuthModalOpen(true)}
           onOpenAccountModal={() => setIsAccountModalOpen(true)}
           onLogout={handleLogout}
@@ -572,11 +635,16 @@ export const App: React.FC = () => {
             currentUser={currentUser}
             organizations={organizations}
             teams={teams}
+            activeOrganizationId={activeOrganizationId}
             allProjects={allProjects}
             documents={documents}
             templates={templates}
             latexTemplates={latexTemplates}
-            onNavigateToOrganizations={() => setCurrentView('organizations')}
+            onNavigateToOrganizations={() => {
+              setActiveOrganizationId('all');
+              setActiveProjectId(null);
+              setCurrentView('organizations');
+            }}
             onNavigateToTeams={() => setCurrentView('teams')}
             onNavigateToProjects={() => setCurrentView('projects')}
             onNavigateToDocuments={(orgId, pId) => {
@@ -587,8 +655,8 @@ export const App: React.FC = () => {
             onNavigateToTemplates={() => setCurrentView('templates')}
             onOpenCreateOrganization={() => setCurrentView('create_organization')}
             onOpenCreateTeam={() => setCurrentView('create_organization')}
-            onOpenJoinOrganization={() => setCurrentView('organizations')}
-            onOpenJoinTeam={() => setCurrentView('organizations')}
+            onOpenJoinOrganization={() => setIsJoinOrgModalOpen(true)}
+            onOpenJoinTeam={() => setIsJoinOrgModalOpen(true)}
             onOpenCreateProject={(orgId) => {
               setActiveOrganizationId(orgId);
               setCurrentView('projects');
@@ -703,6 +771,7 @@ export const App: React.FC = () => {
           <CreatorSubmissionsPage
             currentUser={currentUser}
             organizations={organizations}
+            activeOrganizationId={activeOrganizationId}
             projects={allProjects}
             documents={documents}
             initialDocumentId={submissionsInitialDocId}
@@ -723,6 +792,7 @@ export const App: React.FC = () => {
             currentUser={currentUser}
             organizations={organizations}
             teams={teams}
+            activeOrganizationId={activeOrganizationId}
             activeOrganization={activeOrganization}
             activeTeam={activeOrganization}
             loading={loadingTemplates}
@@ -783,6 +853,8 @@ export const App: React.FC = () => {
             currentUser={currentUser}
             organizations={organizations}
             teams={teams}
+            allProjects={allProjects}
+            documents={documents}
             activeOrganizationId={activeOrganizationId}
             activeTeamId={activeOrganizationId}
             onSelectOrganization={(orgId) => {
@@ -793,9 +865,16 @@ export const App: React.FC = () => {
               setActiveOrganizationId(orgId);
               setActiveProjectId(null);
             }}
+            onOpenOrganizationWorkspace={(orgId) => {
+              setActiveOrganizationId(orgId);
+              setActiveProjectId(null);
+              setCurrentView('home');
+            }}
             onNavigateToCreateOrg={() => setCurrentView('create_organization')}
+            onNavigateToTokens={() => setCurrentView('tokens')}
             onNavigateToProjects={() => setCurrentView('projects')}
             onNavigateToTeams={() => setCurrentView('teams')}
+            onNavigateToDocuments={() => setCurrentView('documents')}
             onRefreshOrganizations={loadOrganizations}
             onRefreshTeams={loadOrganizations}
             onOpenAccountModal={() => setIsAccountModalOpen(true)}
@@ -809,7 +888,29 @@ export const App: React.FC = () => {
               setActiveProjectId(projId);
               setCurrentView('documents');
             }}
+            onViewDocument={(id) => {
+              setActiveDocId(id);
+              const target = documents.find((d) => d.id === id);
+              if (target?.format === 'latex') {
+                setLatexEditorInitialVersionId(target.current_version_id || '0');
+              } else {
+                setLatexEditorInitialVersionId(null);
+              }
+              setDocViewerInitialTab('overview');
+              setCurrentView('view_document');
+            }}
+            onEditDocument={handleOpenEditDocument}
             onDeleteOrganization={handleDeleteOrganization}
+            showToast={showToast}
+          />
+        )}
+
+        {currentView === 'tokens' && (
+          <OrganizationTokensPage
+            currentUser={currentUser}
+            organizations={organizations}
+            onRefreshOrganizations={loadOrganizations}
+            onOpenJoinOrganization={() => setIsJoinOrgModalOpen(true)}
             showToast={showToast}
           />
         )}
@@ -820,7 +921,7 @@ export const App: React.FC = () => {
               await loadOrganizations();
               setActiveOrganizationId(newOrg.id);
               setActiveProjectId(null);
-              setCurrentView('organizations');
+              setCurrentView('home');
             }}
             onCancel={() => setCurrentView('organizations')}
             showToast={showToast}
@@ -894,8 +995,8 @@ export const App: React.FC = () => {
         {(currentView === 'create_template' || currentView === 'edit_template') && (
           <TemplateBuilder
             initialTemplate={currentView === 'edit_template' ? activeTemplate : null}
-            activeOrganizationId={activeOrganizationId}
-            activeTeamId={activeOrganizationId}
+            activeOrganizationId={resolvedSingleOrgId}
+            activeTeamId={resolvedSingleOrgId}
             organizations={organizations}
             teams={teams}
             onSave={handleSaveTemplate}
@@ -911,8 +1012,8 @@ export const App: React.FC = () => {
         {(currentView === 'create_latex_template' || currentView === 'edit_latex_template') && (
           <LatexTemplateBuilder
             initialTemplate={currentView === 'edit_latex_template' ? activeLatexTemplate : null}
-            activeOrganizationId={activeOrganizationId}
-            activeTeamId={activeOrganizationId}
+            activeOrganizationId={resolvedSingleOrgId}
+            activeTeamId={resolvedSingleOrgId}
             organizations={organizations}
             teams={teams}
             onSave={handleSaveLatexTemplate}
@@ -1146,8 +1247,8 @@ export const App: React.FC = () => {
         currentUser={currentUser}
         initialSelectedTemplateId={modalInitialTemplateId}
         initialSelectedProjectId={modalInitialProjectId}
-        initialSelectedOrganizationId={activeOrganizationId}
-        initialSelectedTeamId={activeOrganizationId}
+        initialSelectedOrganizationId={resolvedSingleOrgId}
+        initialSelectedTeamId={resolvedSingleOrgId}
         onClose={() => setIsCreateModalOpen(false)}
         onCreate={handleCreateDocument}
       />
@@ -1176,7 +1277,7 @@ export const App: React.FC = () => {
         organizations={organizations}
         projects={allProjects}
         currentUser={currentUser}
-        activeOrganizationId={activeOrganizationId}
+        activeOrganizationId={resolvedSingleOrgId}
         initialProjectId={activeProjectId}
         onClose={() => setIsCreateWordModalOpen(false)}
         onCreated={async (newDoc) => {
@@ -1233,6 +1334,64 @@ export const App: React.FC = () => {
         onClose={() => setIsAuthModalOpen(false)}
         onSuccess={handleLoginSuccess}
       />
+
+      {/* Modal: Join Organization (Global) */}
+      {isJoinOrgModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-indigo-600" />
+                <span>Join Organization</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsJoinOrgModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleGlobalJoinOrgSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Join Token
+                </label>
+                <input
+                  type="text"
+                  value={globalJoinCodeInput}
+                  onChange={(e) => setGlobalJoinCodeInput(e.target.value)}
+                  placeholder="Enter 8-character token (e.g. 9b740523)"
+                  required
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                />
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Paste the join token provided by your Organization Creator.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsJoinOrgModalOpen(false)}
+                  className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={joiningGlobalOrg || !globalJoinCodeInput.trim()}
+                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  {joiningGlobalOrg ? 'Joining...' : 'Join Organization'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modal: Account Settings & Role Switcher */}
       <AccountModal
