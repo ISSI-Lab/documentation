@@ -487,7 +487,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
               className="inline-flex items-center px-3.5 py-2 border border-emerald-700 text-xs font-semibold shadow-sm text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer"
             >
               <FileUp className="w-4 h-4 mr-1.5" />
-              Upload Document
+              Upload
             </button>
           )}
           {canCreateInCurrentContext ? (
@@ -498,7 +498,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                 className="inline-flex items-center px-3.5 py-2 border border-blue-700 text-xs font-semibold shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4 mr-1.5" />
-                New Template Doc
+                From Template
               </button>
               {onOpenCreateWordModal && (
                 <button
@@ -508,7 +508,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                   className="inline-flex items-center px-3.5 py-2 border border-sky-700 text-xs font-semibold shadow-sm text-white bg-sky-600 hover:bg-sky-700 transition-colors cursor-pointer"
                 >
                   <FileText className="w-4 h-4 mr-1.5" />
-                  New MS Word Doc
+                  New Word
                 </button>
               )}
               {onOpenCreateLatexModal && (
@@ -518,7 +518,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                   className="inline-flex items-center px-3.5 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
                 >
                   <FileCode className="w-4 h-4 mr-1.5" />
-                  New LaTeX Doc
+                  New Latex
                 </button>
               )}
             </>

@@ -14,7 +14,6 @@ import {
   Crown,
   Check,
   Plus,
-  PlusCircle,
   KeyRound,
   Lock,
   Send,
@@ -29,7 +28,6 @@ interface NavigationProps {
   onSelectOrganization?: (orgId: string) => void;
   onNavigate: (view: string) => void;
   onOpenJoinOrganization?: () => void;
-  onOpenNewDocModal?: () => void;
   onOpenAuthModal: () => void;
   onOpenAccountModal: () => void;
   onLogout: () => void;
@@ -43,7 +41,6 @@ export const Navigation: React.FC<NavigationProps> = ({
   onSelectOrganization,
   onNavigate,
   onOpenJoinOrganization,
-  onOpenNewDocModal,
   onOpenAuthModal,
   onOpenAccountModal,
   onLogout,
@@ -403,32 +400,18 @@ export const Navigation: React.FC<NavigationProps> = ({
 
           {/* Right Action & User Controls */}
           <div className="flex items-center space-x-2 sm:space-x-2.5">
-            {currentUser && (
+            {currentUser && onOpenJoinOrganization && (
               <div className="flex items-center space-x-2">
-                {onOpenJoinOrganization && (
-                  <button
-                    type="button"
-                    onClick={onOpenJoinOrganization}
-                    data-testid="navbar-join-org-btn"
-                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-indigo-700 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-300 rounded-lg transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
-                  >
-                    <KeyRound className="w-3.5 h-3.5 text-indigo-600 flex-shrink-0" />
-                    <span className="hidden sm:inline">Join Organization</span>
-                    <span className="sm:hidden">Join</span>
-                  </button>
-                )}
-                {onOpenNewDocModal && (
-                  <button
-                    type="button"
-                    onClick={onOpenNewDocModal}
-                    data-testid="navbar-new-doc-btn"
-                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span className="hidden sm:inline">New Document</span>
-                    <span className="sm:hidden">New Doc</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={onOpenJoinOrganization}
+                  data-testid="navbar-join-org-btn"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-indigo-700 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-300 rounded-lg transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-indigo-600 flex-shrink-0" />
+                  <span className="hidden sm:inline">Join Organization</span>
+                  <span className="sm:hidden">Join</span>
+                </button>
               </div>
             )}
 

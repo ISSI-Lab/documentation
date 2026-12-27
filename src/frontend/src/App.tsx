@@ -617,11 +617,6 @@ export const App: React.FC = () => {
             setCurrentView(view as ViewMode);
           }}
           onOpenJoinOrganization={() => setIsJoinOrgModalOpen(true)}
-          onOpenNewDocModal={() => {
-            setModalInitialTemplateId(null);
-            setModalInitialProjectId(activeProjectId);
-            setIsCreateModalOpen(true);
-          }}
           onOpenAuthModal={() => setIsAuthModalOpen(true)}
           onOpenAccountModal={() => setIsAccountModalOpen(true)}
           onLogout={handleLogout}
