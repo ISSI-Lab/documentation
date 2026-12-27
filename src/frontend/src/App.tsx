@@ -1255,6 +1255,7 @@ export const App: React.FC = () => {
         projects={allProjects}
         organizations={organizations}
         currentUser={currentUser}
+        activeOrganizationId={resolvedSingleOrgId}
         initialTemplateId={modalInitialLatexTemplateId}
         initialProjectId={activeProjectId}
         onClose={() => setIsCreateLatexModalOpen(false)}
@@ -1289,6 +1290,7 @@ export const App: React.FC = () => {
         organizations={organizations}
         projects={allProjects}
         currentUser={currentUser}
+        activeOrganizationId={resolvedSingleOrgId}
         onClose={() => setIsUploadModalOpen(false)}
         onUploaded={async (uploadedDoc) => {
           await loadDocuments();
