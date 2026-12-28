@@ -85,13 +85,13 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   const isAllOrgsMode = activeOrganizationId === 'all';
   const scopedSingleOrg = !isAllOrgsMode
     ? activeOrganization ||
-      activeTeam ||
-      (activeOrganizationId ? organizations.find((o) => o.id === activeOrganizationId) || null : null)
+    activeTeam ||
+    (activeOrganizationId ? organizations.find((o) => o.id === activeOrganizationId) || null : null)
     : null;
   const isPersonalScopedMode = Boolean(
     scopedSingleOrg &&
-      ((currentUser?.username && scopedSingleOrg.name === `${currentUser.username}_workspace`) ||
-        scopedSingleOrg.name.endsWith('_workspace'))
+    ((currentUser?.username && scopedSingleOrg.name === `${currentUser.username}_workspace`) ||
+      scopedSingleOrg.name.endsWith('_workspace'))
   );
 
   useEffect(() => {
@@ -275,7 +275,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                 className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4 mr-1.5" />
-                Create New Template
+                New Form Template
               </button>
             ) : (
               onCreateNewLatexTemplate && (
@@ -285,7 +285,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                   className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4 mr-1.5" />
-                  Create New LaTeX Template
+                  New LaTeX Template
                 </button>
               )
             )
@@ -302,11 +302,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
         <button
           type="button"
           onClick={() => setActiveFormatTab('markdown')}
-          className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${
-            activeFormatTab === 'markdown'
-              ? 'border-indigo-600 text-indigo-700 bg-white -mb-[1px]'
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-          }`}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${activeFormatTab === 'markdown'
+            ? 'border-indigo-600 text-indigo-700 bg-white -mb-[1px]'
+            : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+            }`}
         >
           <FileText className="w-4 h-4 text-blue-600" />
           <span>Markdown Templates ({visibleMarkdownTemplates.length})</span>
@@ -314,11 +313,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
         <button
           type="button"
           onClick={() => setActiveFormatTab('latex')}
-          className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${
-            activeFormatTab === 'latex'
-              ? 'border-indigo-600 text-indigo-700 bg-white -mb-[1px]'
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-          }`}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${activeFormatTab === 'latex'
+            ? 'border-indigo-600 text-indigo-700 bg-white -mb-[1px]'
+            : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+            }`}
         >
           <FileCode className="w-4 h-4 text-indigo-600" />
           <span>LaTeX Templates ({visibleLatexTemplates.length})</span>
@@ -336,11 +334,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                 setSelectedCategory('all');
                 setSelectedOrgId('all');
               }}
-              className={`px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
-                selectedCategory === 'all'
-                  ? 'bg-slate-100 text-slate-900 font-bold shadow-inner'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
+              className={`px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${selectedCategory === 'all'
+                ? 'bg-slate-100 text-slate-900 font-bold shadow-inner'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
             >
               All ({activePool.length})
             </button>
@@ -351,11 +348,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                 setSelectedCategory('public');
                 setSelectedOrgId('all');
               }}
-              className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
-                selectedCategory === 'public'
-                  ? 'bg-blue-50 text-blue-900 font-bold shadow-inner'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
+              className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${selectedCategory === 'public'
+                ? 'bg-blue-50 text-blue-900 font-bold shadow-inner'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
             >
               <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
               <span>Public Pool ({publicCount})</span>
@@ -368,11 +364,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                   setSelectedCategory('personal');
                   setSelectedOrgId('all');
                 }}
-                className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
-                  selectedCategory === 'personal'
-                    ? 'bg-emerald-50 text-emerald-900 font-bold shadow-inner'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${selectedCategory === 'personal'
+                  ? 'bg-emerald-50 text-emerald-900 font-bold shadow-inner'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
               >
                 <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Personal ({personalCount})</span>
@@ -388,11 +383,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                     setSelectedOrgId(scopedSingleOrg.id);
                   }
                 }}
-                className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${
-                  selectedCategory === 'organizations'
-                    ? 'bg-indigo-50 text-indigo-900 font-bold shadow-inner'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                className={`px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer text-center sm:min-w-[170px] ${selectedCategory === 'organizations'
+                  ? 'bg-indigo-50 text-indigo-900 font-bold shadow-inner'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
               >
                 <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                 <span>
@@ -431,11 +425,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedOrgId('all')}
-                className={`text-xs px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-                  selectedOrgId === 'all'
-                    ? 'bg-indigo-50 text-indigo-700 font-bold shadow-inner'
-                    : 'bg-white text-slate-700 hover:bg-slate-50'
-                }`}
+                className={`text-xs px-3 py-1.5 font-medium transition-colors cursor-pointer ${selectedOrgId === 'all'
+                  ? 'bg-indigo-50 text-indigo-700 font-bold shadow-inner'
+                  : 'bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
               >
                 All My Organizations
               </button>
@@ -449,19 +442,17 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                       setSelectedCategory('organizations');
                       setSelectedOrgId(t.id);
                     }}
-                    className={`text-xs px-3 py-1.5 font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                      selectedOrgId === t.id
-                        ? 'bg-indigo-50 text-indigo-700 font-bold shadow-inner'
-                        : 'bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
+                    className={`text-xs px-3 py-1.5 font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${selectedOrgId === t.id
+                      ? 'bg-indigo-50 text-indigo-700 font-bold shadow-inner'
+                      : 'bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
                   >
                     <span>{t.name}</span>
                     <span
-                      className={`text-[12px] px-1.5 py-0.2 rounded ${
-                        selectedOrgId === t.id
-                          ? 'bg-indigo-200 text-indigo-900 font-semibold'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
+                      className={`text-[12px] px-1.5 py-0.2 rounded ${selectedOrgId === t.id
+                        ? 'bg-indigo-200 text-indigo-900 font-semibold'
+                        : 'bg-slate-100 text-slate-600'
+                        }`}
                     >
                       {orgTpls}
                     </span>
@@ -494,7 +485,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                     className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
                   >
                     <PlusCircle className="w-4 h-4 mr-1.5" />
-                    Create New LaTeX Template
+                    New LaTeX Template
                   </button>
                 )}
                 {onCreateBlankLatexDocument && (
@@ -524,10 +515,10 @@ export const TemplateList: React.FC<TemplateListProps> = ({
               const isTemplateCreator = Boolean(currentUser && tpl.created_by && tpl.created_by === currentUser.id);
               const isSourceOrgCreator = Boolean(
                 currentUser &&
-                  sourceOrg &&
-                  (sourceOrg.is_creator ||
-                    (sourceOrg.created_by && sourceOrg.created_by === currentUser.id) ||
-                    sourceOrg.user_role === 'owner')
+                sourceOrg &&
+                (sourceOrg.is_creator ||
+                  (sourceOrg.created_by && sourceOrg.created_by === currentUser.id) ||
+                  sourceOrg.user_role === 'owner')
               );
               const canCopyTemplate = Boolean(currentUser && (isTemplateCreator || isSourceOrgCreator));
 
@@ -557,13 +548,12 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                               {tpl.compiler || 'pdflatex'}
                             </span>
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold border rounded ${
-                                isPublic
-                                  ? 'bg-blue-50 text-blue-700 border-blue-300'
-                                  : isPersonal
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold border rounded ${isPublic
+                                ? 'bg-blue-50 text-blue-700 border-blue-300'
+                                : isPersonal
                                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                                   : 'bg-indigo-50 text-indigo-700 border-indigo-300'
-                              }`}
+                                }`}
                             >
                               {isPublic ? (
                                 <>
@@ -705,39 +695,39 @@ export const TemplateList: React.FC<TemplateListProps> = ({
             })}
           </div>
         )) : loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="animate-pulse bg-white p-6 border border-slate-300 shadow-sm">
-              <div className="h-6 bg-slate-200 w-3/4 mb-3"></div>
-              <div className="h-4 bg-slate-100 w-full mb-2"></div>
-              <div className="h-4 bg-slate-100 w-2/3 mb-6"></div>
-              <div className="h-8 bg-slate-100"></div>
-            </div>
-          ))}
-        </div>
-      ) : filteredTemplates.length === 0 ? (
-        <div className="text-center py-16 bg-white border border-dashed border-slate-300 p-12">
-          <FolderKanban className="mx-auto h-12 w-12 text-slate-400" />
-          <h3 className="mt-3 text-lg font-bold text-slate-900">No matching templates found</h3>
-          <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
-            {selectedCategory === 'organizations' && organizations.length === 0
-              ? 'You are not yet a member of any organization. Join or create an organization to access and create organization templates.'
-              : 'Try adjusting your search query or category tabs.'}
-          </p>
-          {currentUser && (
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={onCreateNewTemplate}
-                className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4 mr-1.5" />
-                Create New Template
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="animate-pulse bg-white p-6 border border-slate-300 shadow-sm">
+                <div className="h-6 bg-slate-200 w-3/4 mb-3"></div>
+                <div className="h-4 bg-slate-100 w-full mb-2"></div>
+                <div className="h-4 bg-slate-100 w-2/3 mb-6"></div>
+                <div className="h-8 bg-slate-100"></div>
+              </div>
+            ))}
+          </div>
+        ) : filteredTemplates.length === 0 ? (
+          <div className="text-center py-16 bg-white border border-dashed border-slate-300 p-12">
+            <FolderKanban className="mx-auto h-12 w-12 text-slate-400" />
+            <h3 className="mt-3 text-lg font-bold text-slate-900">No matching templates found</h3>
+            <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
+              {selectedCategory === 'organizations' && organizations.length === 0
+                ? 'You are not yet a member of any organization. Join or create an organization to access and create organization templates.'
+                : 'Try adjusting your search query or category tabs.'}
+            </p>
+            {currentUser && (
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={onCreateNewTemplate}
+                  className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4 mr-1.5" />
+                  New Form Template
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTemplates.map((template) => {
             const elements = template.document_elements || [];
@@ -772,13 +762,12 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                             {template.category || 'General'}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold border rounded ${
-                              isPublic
-                                ? 'bg-blue-50 text-blue-700 border-blue-300'
-                                : isPersonal
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold border rounded ${isPublic
+                              ? 'bg-blue-50 text-blue-700 border-blue-300'
+                              : isPersonal
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                                 : 'bg-indigo-50 text-indigo-700 border-indigo-300'
-                            }`}
+                              }`}
                           >
                             {isPublic ? (
                               <>
