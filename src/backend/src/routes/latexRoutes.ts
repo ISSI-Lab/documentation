@@ -1,5 +1,8 @@
 import { Router, Response } from 'express';
 import crypto from 'crypto';
+import path from 'path';
+import multer from 'multer';
+import JSZip from 'jszip';
 import { pool, seedDefaultLatexTemplates } from '../db';
 import {
   AuthenticatedRequest,
@@ -15,6 +18,60 @@ import { CompilerType, LatexDoc, LatexFolder, LatexProject, LatexTemplate, Templ
 import { compileLatexProject, bundleLatexProjectZip, runSynctexView, runSynctexEdit } from '../latexCompiler';
 
 export const latexRoutes = Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 50 * 1024 * 1024, // 50 MB
+  },
+});
+
+const LATEX_TEXT_EXTS = new Set(['.tex', '.bib', '.sty', '.cls', '.bst', '.def', '.cfg', '.txt', '.md', '.tikz']);
+const LATEX_BINARY_MIMES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.pdf': 'application/pdf',
+  '.eps': 'application/postscript',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+};
+const MAX_ZIP_ENTRIES = 500;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024; // 100 MB
+
+function isZipUpload(fileName: string, mimeType?: string): boolean {
+  const ext = path.posix.extname(fileName || '').toLowerCase();
+  const normalizedMime = (mimeType || '').toLowerCase();
+  return ext === '.zip' || normalizedMime === 'application/zip' || normalizedMime === 'application/x-zip-compressed';
+}
+
+function resolveUniqueNameAndPath(
+  folderPath: string,
+  fileName: string,
+  usedPaths: Set<string>
+): { name: string; path: string; renamed: boolean } {
+  const buildPath = (name: string) => (folderPath ? `${folderPath}/${name}` : name);
+  const initialPath = buildPath(fileName);
+  if (!usedPaths.has(initialPath)) {
+    usedPaths.add(initialPath);
+    return { name: fileName, path: initialPath, renamed: false };
+  }
+
+  const ext = path.posix.extname(fileName);
+  const stem = path.posix.basename(fileName, ext);
+  let attempt = 1;
+  while (true) {
+    const suffix = attempt === 1 ? '_copy' : `_copy_${attempt}`;
+    const candidateName = `${stem}${suffix}${ext}`;
+    const candidatePath = buildPath(candidateName);
+    if (!usedPaths.has(candidatePath)) {
+      usedPaths.add(candidatePath);
+      return { name: candidateName, path: candidatePath, renamed: true };
+    }
+    attempt += 1;
+  }
+}
 
 // ==============================================================================
 // 1. LaTeX Templates API
@@ -993,47 +1050,325 @@ latexRoutes.delete('/documents/:id/latex/folder/:folderId', requireAuth, async (
   }
 });
 
-// POST /api/v1/documents/:id/latex/upload - Upload a binary asset (image, figure, etc.)
-latexRoutes.post('/documents/:id/latex/upload', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const documentId = req.params.id;
-    const project = await ensureLatexProject(documentId);
-    const { name, folder_id, data_base64, mime_type } = req.body;
+// POST /api/v1/documents/:id/latex/upload - Upload a file, LaTeX source, or ZIP archive (auto-unzips .zip)
+latexRoutes.post(
+  '/documents/:id/latex/upload',
+  requireAuth,
+  upload.single('file'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const documentId = req.params.id;
+      const project = await ensureLatexProject(documentId);
 
-    if (!name || !name.trim() || !data_base64) {
-      return res.status(400).json({ error: 'File name and base64 data are required' });
-    }
+      // Support both multipart/form-data (`file`) and legacy JSON (`name`, `data_base64`, `mime_type`)
+      let rawName = '';
+      let buffer: Buffer;
+      let mimeType = '';
+      const rawFolderId = req.body?.folder_id;
+      const requestedFolderId =
+        rawFolderId && String(rawFolderId).trim() && rawFolderId !== 'null' && rawFolderId !== 'root'
+          ? String(rawFolderId).trim()
+          : null;
 
-    const cleanName = name.trim();
-    let folderPath = '';
-    if (folder_id) {
-      const [fRows] = await pool.query<any[]>('SELECT path FROM latex_folders WHERE id = ? AND project_id = ?', [folder_id, project.id]);
-      if (fRows && fRows.length > 0) {
-        folderPath = fRows[0].path;
+      if (req.file && req.file.buffer) {
+        rawName =
+          Buffer.from(req.file.originalname, 'latin1').toString('utf8') ||
+          req.file.originalname ||
+          'uploaded-file';
+        buffer = req.file.buffer;
+        mimeType = req.file.mimetype || '';
+      } else {
+        const { name, data_base64, mime_type } = req.body || {};
+        if (!name || !String(name).trim() || !data_base64) {
+          return res.status(400).json({ error: 'File name and data are required' });
+        }
+        rawName = String(name).trim();
+        buffer = Buffer.from(data_base64, 'base64');
+        mimeType = typeof mime_type === 'string' ? mime_type : '';
       }
+
+      const cleanName = path.posix.basename(rawName.replace(/\\/g, '/').trim());
+      if (!cleanName || cleanName === '.' || cleanName === '..') {
+        return res.status(400).json({ error: 'Invalid file name' });
+      }
+
+      // Resolve target folder if specified
+      let baseFolderPath = '';
+      let validFolderId: string | null = null;
+      if (requestedFolderId) {
+        const [fRows] = await pool.query<any[]>(
+          'SELECT id, path FROM latex_folders WHERE id = ? AND project_id = ?',
+          [requestedFolderId, project.id]
+        );
+        if (fRows && fRows.length > 0) {
+          validFolderId = fRows[0].id;
+          baseFolderPath = String(fRows[0].path || '').replace(/^\/+|\/+$/g, '');
+        }
+      }
+
+      // Load existing project paths for conflict detection (_copy renaming)
+      const [existingDocs] = await pool.query<any[]>(
+        'SELECT path FROM latex_docs WHERE project_id = ?',
+        [project.id]
+      );
+      const [existingFiles] = await pool.query<any[]>(
+        'SELECT path FROM latex_files WHERE project_id = ?',
+        [project.id]
+      );
+      const usedPaths = new Set<string>();
+      for (const row of existingDocs || []) {
+        if (row.path) usedPaths.add(String(row.path).replace(/^\/+/, ''));
+      }
+      for (const row of existingFiles || []) {
+        if (row.path) usedPaths.add(String(row.path).replace(/^\/+/, ''));
+      }
+
+      // Branch A: Auto-unzip .zip archives
+      if (isZipUpload(cleanName, mimeType)) {
+        let zip: JSZip;
+        try {
+          zip = await JSZip.loadAsync(buffer);
+        } catch (zipErr: any) {
+          return res.status(400).json({
+            error: 'Invalid or corrupted .zip archive.',
+            detail: zipErr.message,
+          });
+        }
+
+        const validEntries: Array<{ relPath: string; entry: JSZip.JSZipObject }> = [];
+        let skippedCount = 0;
+
+        zip.forEach((entryPath, entry) => {
+          if (entry.dir) return;
+          const normalized = entryPath.replace(/\\/g, '/').replace(/^\/+/, '');
+          if (!normalized) return;
+          const segments = normalized.split('/').filter(Boolean);
+          if (
+            segments.length === 0 ||
+            segments.includes('..') ||
+            segments.includes('__MACOSX') ||
+            segments.some((seg) => seg.startsWith('.'))
+          ) {
+            skippedCount += 1;
+            return;
+          }
+          validEntries.push({ relPath: segments.join('/'), entry });
+        });
+
+        if (validEntries.length === 0) {
+          return res.status(400).json({
+            error: 'Uploaded ZIP archive contains no extractable files.',
+          });
+        }
+
+        if (validEntries.length > MAX_ZIP_ENTRIES) {
+          return res.status(400).json({
+            error: `ZIP archive contains too many files (${validEntries.length}). Maximum allowed is ${MAX_ZIP_ENTRIES}.`,
+          });
+        }
+
+        // Load existing folders for merging by path
+        const [existingFolders] = await pool.query<any[]>(
+          'SELECT id, path FROM latex_folders WHERE project_id = ?',
+          [project.id]
+        );
+        const folderIdByPath = new Map<string, string>();
+        for (const row of existingFolders || []) {
+          if (row.path) {
+            folderIdByPath.set(String(row.path).replace(/^\/+|\/+$/g, ''), row.id);
+          }
+        }
+
+        // Stage all extracted content in memory before writing to DB
+        interface StagedZipEntry {
+          entryDir: string;
+          fileName: string;
+          ext: string;
+          isText: boolean;
+          content?: string;
+          data?: Buffer;
+          mimeType: string;
+        }
+        const stagedEntries: StagedZipEntry[] = [];
+        let totalBytes = 0;
+
+        for (const { relPath, entry } of validEntries) {
+          const buf = await entry.async('nodebuffer');
+          totalBytes += buf.length;
+          if (totalBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+            return res.status(400).json({
+              error: 'ZIP archive exceeds maximum uncompressed size limit (100 MB).',
+            });
+          }
+
+          const ext = path.posix.extname(relPath).toLowerCase();
+          const fileName = path.posix.basename(relPath);
+          const dirName = path.posix.dirname(relPath);
+          const isText = LATEX_TEXT_EXTS.has(ext);
+
+          stagedEntries.push({
+            entryDir: dirName && dirName !== '.' ? dirName : '',
+            fileName,
+            ext,
+            isText,
+            content: isText ? buf.toString('utf8') : undefined,
+            data: isText ? undefined : buf,
+            mimeType: LATEX_BINARY_MIMES[ext] || 'application/octet-stream',
+          });
+        }
+
+        const createdFolders: any[] = [];
+        const createdDocs: any[] = [];
+        const createdFiles: any[] = [];
+        let renamedCount = 0;
+
+        const ensureFolderForPath = async (targetDirPath: string): Promise<string | null> => {
+          const cleanDir = targetDirPath.replace(/^\/+|\/+$/g, '');
+          if (!cleanDir) return null;
+          const existing = folderIdByPath.get(cleanDir);
+          if (existing) return existing;
+
+          const segments = cleanDir.split('/').filter(Boolean);
+          let currentPath = '';
+          let parentId: string | null = null;
+
+          for (const seg of segments) {
+            currentPath = currentPath ? `${currentPath}/${seg}` : seg;
+            const foundId = folderIdByPath.get(currentPath);
+            if (foundId) {
+              parentId = foundId;
+            } else {
+              const newFolderId = `fld-${crypto.randomUUID()}`;
+              await pool.query(
+                `INSERT INTO latex_folders (id, project_id, parent_folder_id, name, path, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, NOW(), NOW())`,
+                [newFolderId, project.id, parentId, seg, currentPath]
+              );
+              const [fRows] = await pool.query<any[]>(
+                'SELECT id, project_id, parent_folder_id, name, path, created_at, updated_at FROM latex_folders WHERE id = ?',
+                [newFolderId]
+              );
+              if (fRows && fRows[0]) {
+                createdFolders.push(fRows[0]);
+              }
+              folderIdByPath.set(currentPath, newFolderId);
+              parentId = newFolderId;
+            }
+          }
+          return parentId;
+        };
+
+        for (const item of stagedEntries) {
+          const targetDirPath = [baseFolderPath, item.entryDir].filter(Boolean).join('/');
+          const targetFolderId = targetDirPath ? await ensureFolderForPath(targetDirPath) : validFolderId;
+          const { name: finalName, path: finalPath, renamed } = resolveUniqueNameAndPath(
+            targetDirPath,
+            item.fileName,
+            usedPaths
+          );
+          if (renamed) renamedCount += 1;
+
+          if (item.isText) {
+            const docId = `doc-${crypto.randomUUID()}`;
+            await pool.query(
+              `INSERT INTO latex_docs (id, project_id, folder_id, name, path, content, rev, version, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, 0, 1, NOW(), NOW())`,
+              [docId, project.id, targetFolderId, finalName, finalPath, item.content ?? '']
+            );
+            const [dRows] = await pool.query<any[]>(
+              'SELECT id, project_id, folder_id, name, path, content, rev, version, created_at, updated_at FROM latex_docs WHERE id = ?',
+              [docId]
+            );
+            if (dRows && dRows[0]) {
+              createdDocs.push({ ...dRows[0], is_main: false, renamed });
+            }
+          } else {
+            const fileData = item.data || Buffer.alloc(0);
+            const fileId = `file-${crypto.randomUUID()}`;
+            await pool.query(
+              `INSERT INTO latex_files (id, project_id, folder_id, name, path, size, mime_type, data, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+              [fileId, project.id, targetFolderId, finalName, finalPath, fileData.length, item.mimeType, fileData]
+            );
+            createdFiles.push({
+              id: fileId,
+              project_id: project.id,
+              folder_id: targetFolderId,
+              name: finalName,
+              path: finalPath,
+              size: fileData.length,
+              mime_type: item.mimeType,
+              renamed,
+            });
+          }
+        }
+
+        return res.status(201).json({
+          unzipped: true,
+          archive_name: cleanName,
+          created_folders: createdFolders,
+          created_docs: createdDocs,
+          created_files: createdFiles,
+          renamed_count: renamedCount,
+          skipped_count: skippedCount,
+          total_extracted: createdDocs.length + createdFiles.length,
+        });
+      }
+
+      // Branch B: Single LaTeX/text file (.tex, .bib, .sty, .cls, etc.) -> editable latex_docs entry
+      const ext = path.posix.extname(cleanName).toLowerCase();
+      const { name: finalName, path: finalPath, renamed } = resolveUniqueNameAndPath(
+        baseFolderPath,
+        cleanName,
+        usedPaths
+      );
+
+      if (LATEX_TEXT_EXTS.has(ext)) {
+        const textContent = buffer.toString('utf8');
+        const docId = `doc-${crypto.randomUUID()}`;
+        await pool.query(
+          `INSERT INTO latex_docs (id, project_id, folder_id, name, path, content, rev, version, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 0, 1, NOW(), NOW())`,
+          [docId, project.id, validFolderId, finalName, finalPath, textContent]
+        );
+        const [dRows] = await pool.query<any[]>(
+          'SELECT id, project_id, folder_id, name, path, content, rev, version, created_at, updated_at FROM latex_docs WHERE id = ?',
+          [docId]
+        );
+        return res.status(201).json({
+          ...dRows[0],
+          is_main: false,
+          entity_type: 'doc',
+          renamed,
+        });
+      }
+
+      // Branch C: Single binary asset (image, figure, PDF, etc.) -> latex_files
+      const resolvedMime = mimeType || LATEX_BINARY_MIMES[ext] || 'application/octet-stream';
+      const fileId = `file-${crypto.randomUUID()}`;
+
+      await pool.query(
+        `INSERT INTO latex_files (id, project_id, folder_id, name, path, size, mime_type, data, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+        [fileId, project.id, validFolderId, finalName, finalPath, buffer.length, resolvedMime, buffer]
+      );
+
+      return res.status(201).json({
+        id: fileId,
+        project_id: project.id,
+        folder_id: validFolderId,
+        name: finalName,
+        path: finalPath,
+        size: buffer.length,
+        mime_type: resolvedMime,
+        entity_type: 'file',
+        renamed,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to upload file', detail: err.message });
     }
-
-    const filePath = folderPath ? `${folderPath}/${cleanName}` : cleanName;
-    const buffer = Buffer.from(data_base64, 'base64');
-    const fileId = `file-${crypto.randomUUID()}`;
-
-    await pool.query(
-      `INSERT INTO latex_files (id, project_id, folder_id, name, path, size, mime_type, data, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-      [fileId, project.id, folder_id || null, cleanName, filePath, buffer.length, mime_type || 'application/octet-stream', buffer]
-    );
-
-    res.status(201).json({
-      id: fileId,
-      name: cleanName,
-      path: filePath,
-      size: buffer.length,
-      mime_type: mime_type || 'application/octet-stream',
-    });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Failed to upload asset', detail: err.message });
   }
-});
+);
 
 // DELETE /api/v1/documents/:id/latex/file/:fileId - Delete a binary asset
 latexRoutes.delete('/documents/:id/latex/file/:fileId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {

@@ -26,6 +26,7 @@ import { WordDocumentEditor } from './components/documents/word/WordDocumentEdit
 import { CreateWordDocumentModal } from './components/documents/word/CreateWordDocumentModal';
 import { PdfDocumentEditor } from './components/documents/pdf/PdfDocumentEditor';
 import { MarkdownFileEditor } from './components/documents/markdown/MarkdownFileEditor';
+import { CreateMarkdownFileModal } from './components/documents/markdown/CreateMarkdownFileModal';
 import { UploadDocumentModal } from './components/documents/UploadDocumentModal';
 import { MoveToWorkspaceModal } from './components/documents/MoveToWorkspaceModal';
 import { api, getStoredToken } from './api/client';
@@ -97,6 +98,8 @@ export const App: React.FC = () => {
   const [isCreateLatexModalOpen, setIsCreateLatexModalOpen] = useState(false);
   const [modalInitialLatexTemplateId, setModalInitialLatexTemplateId] = useState<string | null>(null);
   const [isCreateWordModalOpen, setIsCreateWordModalOpen] = useState(false);
+  const [isCreateMarkdownFileModalOpen, setIsCreateMarkdownFileModalOpen] = useState(false);
+  const [modalInitialMarkdownProjectId, setModalInitialMarkdownProjectId] = useState<string | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isJoinOrgModalOpen, setIsJoinOrgModalOpen] = useState(false);
   const [globalJoinCodeInput, setGlobalJoinCodeInput] = useState('');
@@ -330,18 +333,6 @@ export const App: React.FC = () => {
       await loadLatexTemplates();
     } catch (err: any) {
       showToast(err.message || 'Failed to delete LaTeX template', 'error');
-    }
-  };
-
-  const handleResetSeeds = async () => {
-    if (!window.confirm('Reset templates to default ADR, PRD, Postmortem, and LaTeX templates?')) return;
-    try {
-      await api.resetSeedTemplates();
-      showToast('Default templates restored');
-      await loadTemplates();
-      await loadLatexTemplates();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to reset seeds', 'error');
     }
   };
 
@@ -722,6 +713,23 @@ export const App: React.FC = () => {
               setModalInitialProjectId(targetPId);
               setIsCreateModalOpen(true);
             }}
+            onOpenCreateMarkdownFileModal={(pId) => {
+              const targetPId = pId !== undefined ? pId : activeProjectId;
+              if (targetPId) {
+                const targetProj = allProjects.find((p) => p.id === targetPId);
+                if (targetProj?.document_creation_permission === 'creator_only') {
+                  const targetOrg = organizations.find((o) => o.id === (targetProj.organization_id || targetProj.team_id));
+                  const isProjCreator = Boolean(targetProj.created_by && currentUser?.id && targetProj.created_by === currentUser.id);
+                  const isOrgCreator = Boolean(targetOrg?.is_creator || (targetOrg?.created_by && currentUser?.id && targetOrg.created_by === currentUser.id) || targetOrg?.user_role === 'owner');
+                  if (!isProjCreator && !isOrgCreator) {
+                    showToast('Only the project creator can create documents in this project.', 'error');
+                    return;
+                  }
+                }
+              }
+              setModalInitialMarkdownProjectId(targetPId);
+              setIsCreateMarkdownFileModalOpen(true);
+            }}
             onEditDocument={handleOpenEditDocument}
             onViewDocument={(id) => {
               setActiveDocId(id);
@@ -812,7 +820,6 @@ export const App: React.FC = () => {
             }}
             onDeleteLatexTemplate={handleDeleteLatexTemplate}
             onCopyLatexTemplate={(latexTpl) => setTemplatePendingCopy(latexTpl)}
-            onResetSeeds={handleResetSeeds}
             onOpenAccountModal={() => setIsAccountModalOpen(true)}
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
             onSelectTemplateToCreate={(tpl) => {
@@ -1246,6 +1253,23 @@ export const App: React.FC = () => {
         initialSelectedTeamId={resolvedSingleOrgId}
         onClose={() => setIsCreateModalOpen(false)}
         onCreate={handleCreateDocument}
+      />
+
+      {/* Modal: Create Freeform Markdown Document */}
+      <CreateMarkdownFileModal
+        isOpen={isCreateMarkdownFileModalOpen}
+        organizations={organizations}
+        projects={allProjects}
+        currentUser={currentUser}
+        activeOrganizationId={resolvedSingleOrgId}
+        initialProjectId={modalInitialMarkdownProjectId}
+        onClose={() => setIsCreateMarkdownFileModalOpen(false)}
+        onCreated={async (newDoc) => {
+          await loadDocuments();
+          setActiveDocId(newDoc.id);
+          setCurrentView('edit_document');
+        }}
+        showToast={showToast}
       />
 
       {/* Modal: Create LaTeX Document */}

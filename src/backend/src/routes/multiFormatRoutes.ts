@@ -1307,6 +1307,89 @@ multiFormatRouter.put('/documents/:id/pdf', requireAuth, async (req: Authenticat
 // 4. Freeform / Uploaded Markdown File Editing APIs (format = 'markdown_file')
 // ==============================================================================
 
+// POST /api/v1/documents/markdown-file - Create a new freeform Markdown document
+multiFormatRouter.post('/documents/markdown-file', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = req.user!;
+    const {
+      title,
+      organization_id,
+      team_id,
+      project_id,
+      document_type,
+      author,
+      tags,
+      content,
+    } = req.body || {};
+
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ error: 'Document title is required' });
+    }
+
+    const ws = await resolveTargetWorkspace(
+      user,
+      organization_id || team_id,
+      project_id,
+      document_type
+    );
+    if (!ws.ok) {
+      return res.status(ws.status).json({ error: ws.error });
+    }
+
+    const cleanTitle = title.trim();
+    const cleanAuthor =
+      (author && typeof author === 'string' && author.trim()) || user.name || user.username;
+    const cleanTags = parseTagsInput(tags);
+    const initialMarkdown =
+      content !== undefined && typeof content === 'string'
+        ? content
+        : `# ${cleanTitle}\n\n`;
+
+    const docId = `doc-${crypto.randomBytes(4).toString('hex')}`;
+    const ver0Id = `ver-${crypto.randomUUID()}`;
+
+    await pool.query(
+      `INSERT INTO documents (
+         id, title, project_id, organization_id, template_id, template_title,
+         document_type, format, is_submittable, status, author, created_by, last_edited_by,
+         version_tag, current_version_id, rev, tags, elements_data, compiled_markdown, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, 'tpl-markdown-file', 'Markdown Document', ?, 'markdown_file', FALSE, 'draft', ?, ?, ?, '0', ?, 1, ?, '{}', ?, NOW(), NOW())`,
+      [
+        docId,
+        cleanTitle,
+        ws.projectId,
+        ws.organizationId,
+        ws.docType,
+        cleanAuthor,
+        user.id,
+        user.id,
+        ver0Id,
+        JSON.stringify(cleanTags),
+        initialMarkdown,
+      ]
+    );
+
+    await pool.query(
+      `INSERT INTO document_versions (
+         id, document_id, format, version_number, version_tag, comment,
+         created_by, creator_name, snapshot_meta, binary_data, created_at
+       ) VALUES (?, ?, 'markdown_file', 0, '0', 'Initial Markdown document', ?, ?, ?, NULL, NOW())`,
+      [
+        ver0Id,
+        docId,
+        user.id,
+        cleanAuthor,
+        JSON.stringify({ compiled_markdown: initialMarkdown }),
+      ]
+    );
+
+    const created = await fetchFormattedDocument(docId);
+    return res.status(201).json(created);
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to create Markdown document', detail: err.message });
+  }
+});
+
 multiFormatRouter.get('/documents/:id/markdown-file', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const docId = req.params.id;

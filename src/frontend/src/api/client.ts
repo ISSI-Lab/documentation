@@ -27,6 +27,7 @@ import {
   LatexFolder,
   LatexTemplate,
   LatexTemplateCreatePayload,
+  LatexUploadResponse,
   LatexVersionListResponse,
   LatexVersionRecord,
   LatexWorkspaceData,
@@ -1058,6 +1059,39 @@ export const api = {
     });
   },
 
+  async uploadLatexFileMultipart(
+    documentId: string,
+    file: File,
+    folderId?: string | null
+  ): Promise<LatexUploadResponse> {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folderId) {
+      formData.append('folder_id', folderId);
+    }
+    const response = await fetch(`${API_BASE}/documents/${encodeURIComponent(documentId)}/latex/upload`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    if (!response.ok) {
+      let msg = `HTTP ${response.status}`;
+      try {
+        const errData = await response.json();
+        if (errData.error) msg = errData.error;
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    return response.json();
+  },
+
   async deleteLatexFile(documentId: string, fileId: string): Promise<void> {
     await request<void>(`/documents/${encodeURIComponent(documentId)}/latex/file/${encodeURIComponent(fileId)}`, {
       method: 'DELETE',
@@ -1336,6 +1370,21 @@ export const api = {
     if (token) params.set('token', token);
     const qs = params.toString();
     return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pdf/raw${qs ? `?${qs}` : ''}`;
+  },
+
+  async createMarkdownFile(payload: {
+    title: string;
+    organization_id?: string | null;
+    project_id?: string | null;
+    document_type?: 'personal' | 'project_shared';
+    author?: string;
+    tags?: string[];
+    content?: string;
+  }): Promise<Document> {
+    return request<Document>('/documents/markdown-file', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   async getMarkdownFile(documentId: string): Promise<{

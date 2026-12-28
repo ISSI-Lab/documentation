@@ -5,7 +5,6 @@ import {
   Layers,
   ShieldAlert,
   PlusCircle,
-  RotateCcw,
   Edit3,
   Trash2,
   ListTree,
@@ -44,7 +43,6 @@ interface TemplateListProps {
   onEditLatexTemplate?: (templateId: string) => void;
   onDeleteLatexTemplate?: (templateId: string) => void;
   onCopyLatexTemplate?: (template: LatexTemplate) => void;
-  onResetSeeds: () => void;
   onOpenAccountModal: () => void;
   onOpenAuthModal?: () => void;
 }
@@ -71,7 +69,6 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   onEditLatexTemplate,
   onDeleteLatexTemplate,
   onCopyLatexTemplate,
-  onResetSeeds,
   onOpenAccountModal,
   onOpenAuthModal,
 }) => {
@@ -272,55 +269,25 @@ export const TemplateList: React.FC<TemplateListProps> = ({
         <div className="mt-4 sm:mt-0 flex items-center flex-wrap gap-2">
           {currentUser ? (
             activeFormatTab === 'markdown' ? (
-              <>
+              <button
+                type="button"
+                onClick={onCreateNewTemplate}
+                className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4 mr-1.5" />
+                Create New Template
+              </button>
+            ) : (
+              onCreateNewLatexTemplate && (
                 <button
                   type="button"
-                  onClick={onResetSeeds}
-                  title="Restore default ADR, PRD, Postmortem, and LaTeX templates"
-                  className="inline-flex items-center px-3 py-2 border border-slate-300 shadow-sm text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
-                  Restore Seeds
-                </button>
-                <button
-                  type="button"
-                  onClick={onCreateNewTemplate}
+                  onClick={onCreateNewLatexTemplate}
                   className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4 mr-1.5" />
-                  Create New Template
+                  Create New LaTeX Template
                 </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onResetSeeds}
-                  title="Restore default LaTeX seed templates"
-                  className="inline-flex items-center px-3 py-2 border border-slate-300 shadow-sm text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
-                  Restore Seeds
-                </button>
-                {onCreateNewLatexTemplate && (
-                  <button
-                    type="button"
-                    onClick={onCreateNewLatexTemplate}
-                    className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
-                  >
-                    <PlusCircle className="w-4 h-4 mr-1.5" />
-                    Create New LaTeX Template
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={onCreateBlankLatexDocument}
-                  className="inline-flex items-center px-3.5 py-2 border border-slate-300 text-xs font-semibold shadow-sm text-slate-800 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
-                  New Blank LaTeX Project
-                </button>
-              </>
+              )
             )
           ) : (
             <span className="inline-flex items-center text-xs text-slate-500 italic bg-slate-100 px-3 py-1.5 border border-slate-200 rounded">

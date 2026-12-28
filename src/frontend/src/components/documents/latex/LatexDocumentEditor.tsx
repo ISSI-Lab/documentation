@@ -145,6 +145,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
   const [moveTarget, setMoveTarget] = useState<{ id: string; type: 'doc' | 'file'; name: string; currentFolderId: string | null } | null>(null);
   const [destinationFolderId, setDestinationFolderId] = useState<string>('root');
   const [uploadTargetFolderId, setUploadTargetFolderId] = useState<string | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
   const folderFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -688,31 +689,57 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
     }));
   };
 
-  // Upload file asset
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Upload file, LaTeX source, or ZIP archive (ZIP is auto-unzipped on backend)
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    e.target.value = '';
+    if (!file || uploadingFile) return;
 
     const targetFolder = uploadTargetFolderId;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const base64 = (reader.result as string).split(',')[1];
-        const uploaded = await api.uploadLatexFile(documentId, {
-          name: file.name,
-          folder_id: targetFolder || null,
-          data_base64: base64,
-          mime_type: file.type,
-        });
-        setFiles((prev) => [...prev, uploaded]);
-        setUploadTargetFolderId(null);
-        showToast?.(`Asset '${file.name}' uploaded`, 'success');
-      } catch (err: any) {
-        showToast?.(err.message || 'Failed to upload asset', 'error');
+    setUploadingFile(true);
+    try {
+      const result = await api.uploadLatexFileMultipart(documentId, file, targetFolder);
+      if (result.unzipped) {
+        await loadWorkspace(selectedVersionId, true);
+        const parts: string[] = [];
+        if (result.created_docs.length > 0) {
+          parts.push(`${result.created_docs.length} doc${result.created_docs.length === 1 ? '' : 's'}`);
+        }
+        if (result.created_files.length > 0) {
+          parts.push(`${result.created_files.length} asset${result.created_files.length === 1 ? '' : 's'}`);
+        }
+        if (result.created_folders.length > 0) {
+          parts.push(`${result.created_folders.length} folder${result.created_folders.length === 1 ? '' : 's'}`);
+        }
+        const renameNote =
+          result.renamed_count > 0
+            ? ` (${result.renamed_count} renamed with _copy)`
+            : '';
+        showToast?.(
+          `Unzipped '${file.name}': ${parts.join(', ') || `${result.total_extracted} files`}${renameNote}`,
+          'success'
+        );
+      } else if (result.entity_type === 'doc') {
+        const uploadedDoc = result as LatexDoc & { renamed?: boolean };
+        setDocs((prev) => [...prev, uploadedDoc]);
+        showToast?.(
+          `File '${uploadedDoc.name}' uploaded${uploadedDoc.renamed ? ' (renamed with _copy)' : ''}`,
+          'success'
+        );
+      } else {
+        const uploadedFile = result as LatexFile & { renamed?: boolean };
+        setFiles((prev) => [...prev, uploadedFile]);
+        showToast?.(
+          `Asset '${uploadedFile.name}' uploaded${uploadedFile.renamed ? ' (renamed with _copy)' : ''}`,
+          'success'
+        );
       }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    } catch (err: any) {
+      showToast?.(err.message || 'Failed to upload file', 'error');
+    } finally {
+      setUploadingFile(false);
+      setUploadTargetFolderId(null);
+    }
   };
 
   // Rename entity
@@ -1409,11 +1436,28 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                     >
                       <FolderPlus className="w-3.5 h-3.5" />
                     </button>
-                    <label className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer" title="Upload Asset">
+                    <label
+                      className={`p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer ${
+                        uploadingFile ? 'opacity-50 pointer-events-none' : ''
+                      }`}
+                      title="Upload File or ZIP (auto-unzips .zip)"
+                    >
                       <Upload className="w-3.5 h-3.5" />
-                      <input type="file" className="hidden" onChange={handleFileUpload} />
+                      <input
+                        type="file"
+                        className="hidden"
+                        disabled={uploadingFile}
+                        onClick={() => setUploadTargetFolderId(null)}
+                        onChange={handleFileUpload}
+                      />
                     </label>
-                    <input type="file" ref={folderFileInputRef} className="hidden" onChange={handleFileUpload} />
+                    <input
+                      type="file"
+                      ref={folderFileInputRef}
+                      className="hidden"
+                      disabled={uploadingFile}
+                      onChange={handleFileUpload}
+                    />
                     <div className="h-3.5 w-px bg-slate-300 mx-0.5" />
                   </>
                 )}
@@ -1482,7 +1526,9 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                           />
                         </span>
                         <Folder className="w-3.5 h-3.5 text-amber-500 fill-amber-500/20 shrink-0" />
-                        <span className="font-semibold truncate">{f.name}</span>
+                        <span className="font-semibold truncate" title={f.path}>
+                          {f.parent_folder_id ? f.path : f.name}
+                        </span>
                         <span className="text-[12px] text-slate-400 font-normal">({totalItems})</span>
                       </div>
 
@@ -1504,13 +1550,14 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                           <button
                             type="button"
                             data-testid={`upload-to-folder-btn-${f.id}`}
+                            disabled={uploadingFile}
                             onClick={(e) => {
                               e.stopPropagation();
                               setUploadTargetFolderId(f.id);
                               folderFileInputRef.current?.click();
                             }}
-                            className="p-1 text-slate-500 hover:text-indigo-600 hover:bg-slate-300/50 rounded transition-colors cursor-pointer"
-                            title={`Upload asset to '${f.name}'`}
+                            className="p-1 text-slate-500 hover:text-indigo-600 hover:bg-slate-300/50 rounded transition-colors cursor-pointer disabled:opacity-50"
+                            title={`Upload file or ZIP to '${f.name}' (auto-unzips .zip)`}
                           >
                             <Upload className="w-3 h-3" />
                           </button>

@@ -507,6 +507,22 @@ export interface LatexFile {
   updated_at: string;
 }
 
+export interface LatexZipUploadResponse {
+  unzipped: true;
+  archive_name: string;
+  created_folders: LatexFolder[];
+  created_docs: LatexDoc[];
+  created_files: LatexFile[];
+  renamed_count: number;
+  skipped_count: number;
+  total_extracted: number;
+}
+
+export type LatexUploadResponse =
+  | LatexZipUploadResponse
+  | (LatexDoc & { unzipped?: false; entity_type: 'doc'; renamed?: boolean })
+  | (LatexFile & { unzipped?: false; entity_type?: 'file'; renamed?: boolean });
+
 export interface LatexCompilationError {
   line: number;
   message: string;
