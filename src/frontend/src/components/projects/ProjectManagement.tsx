@@ -70,6 +70,7 @@ export const ProjectManagement: React.FC<ProjectManagementProps> = ({
 
   // Search filter
   const [searchFilter, setSearchFilter] = useState('');
+  const [showProjectTips, setShowProjectTips] = useState(true);
 
   // Org switcher dropdown state
   const [isOrgDropdownOpen, setIsOrgDropdownOpen] = useState(false);
@@ -329,7 +330,7 @@ export const ProjectManagement: React.FC<ProjectManagementProps> = ({
               ? 'Viewing all projects across all organizations and your personal workspace.'
               : isPersonalActiveOrg
               ? 'Manage private project containers in your personal workspace.'
-              : 'Manage projects, associate reusable Team Formations or assign individual members, and author scoped documentation.'}
+              : 'Manage projects, associate reusable Team or assign individual members, and author scoped documentation.'}
           </p>
         </div>
 
@@ -365,6 +366,59 @@ export const ProjectManagement: React.FC<ProjectManagementProps> = ({
             </button>
           )}
         </div>
+      </div>
+
+      {/* Project Types & Permissions Tips Banner */}
+      <div className="mt-4 bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+        <button
+          type="button"
+          onClick={() => setShowProjectTips((prev) => !prev)}
+          className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-slate-100/70 transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <Info className="w-4 h-4 text-indigo-600 flex-shrink-0" />
+            Tips: Understanding Project Types &amp; Permissions
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
+              showProjectTips ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {showProjectTips && (
+          <div className="px-4 pb-4 pt-1 border-t border-slate-200/70 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+              <div className="bg-white border border-blue-200/80 rounded-xl p-3 flex items-start gap-2.5">
+                <Users className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="text-xs leading-relaxed">
+                  <div className="font-semibold text-blue-900">Team Project</div>
+                  <p className="text-slate-600 mt-0.5">
+                    Associated with a reusable <strong>Team</strong> (squads &amp; leads). Supports both <strong>Personal</strong> and <strong>Shared Team</strong> documents and submissions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white border border-purple-200/80 rounded-xl p-3 flex items-start gap-2.5">
+                <UserIcon className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+                <div className="text-xs leading-relaxed">
+                  <div className="font-semibold text-purple-900">Individual Project</div>
+                  <p className="text-slate-600 mt-0.5">
+                    Staffed directly by individual organization members (no squads). Strictly limited to <strong>Personal</strong> documents and individual submissions.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 pt-1">
+              <span className="font-semibold text-slate-700">Note:</span>
+              <span>Team and Individual associations are mutually exclusive (no hybrid staffing).</span>
+              <span className="text-slate-300">|</span>
+              <span className="font-semibold text-slate-700">Doc Permissions:</span>
+              <span><strong>All Members</strong> lets anyone assigned create docs; <strong>Creator Only</strong> restricts creation to the creator.</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Role Banner */}

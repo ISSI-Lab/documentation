@@ -20,6 +20,13 @@ import {
   optionalAuth,
   requireAuth,
 } from '../auth';
+import multer from 'multer';
+import { matchDocumentToTemplate, parseDocumentMarkdown } from '../documentImportMatcher';
+
+const mdImportUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 export const documentsRouter = Router();
 
@@ -44,6 +51,18 @@ function formatDocumentRow(row: any): Document {
     }
   } else if (typeof row.elements_data === 'object' && row.elements_data !== null) {
     elementsData = row.elements_data;
+  }
+
+  let unmappedSections: any[] = [];
+  if (typeof row.unmapped_sections === 'string') {
+    try {
+      const parsed = JSON.parse(row.unmapped_sections);
+      unmappedSections = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      unmappedSections = [];
+    }
+  } else if (Array.isArray(row.unmapped_sections)) {
+    unmappedSections = row.unmapped_sections;
   }
 
   const orgId = row.organization_id || row.team_id || null;
@@ -71,6 +90,7 @@ function formatDocumentRow(row: any): Document {
     last_edited_by: row.last_edited_by || null,
     tags,
     elements_data: elementsData,
+    unmapped_sections: unmappedSections,
     compiled_markdown: row.compiled_markdown || '',
     format: row.format || 'markdown',
     rev: Number(row.rev || 1),
@@ -93,6 +113,18 @@ function formatSubmissionRow(row: any, comments: SubmissionComment[] = []): Docu
     }
   } else if (typeof row.elements_data === 'object' && row.elements_data !== null) {
     elementsData = row.elements_data;
+  }
+
+  let unmappedSections: any[] = [];
+  if (typeof row.unmapped_sections === 'string') {
+    try {
+      const parsed = JSON.parse(row.unmapped_sections);
+      unmappedSections = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      unmappedSections = [];
+    }
+  } else if (Array.isArray(row.unmapped_sections)) {
+    unmappedSections = row.unmapped_sections;
   }
 
   return {
@@ -333,6 +365,75 @@ documentsRouter.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res:
   }
 });
 
+// POST /api/v1/documents/import-preview - Dry-run match uploaded Markdown against a preset template
+documentsRouter.post(
+  '/import-preview',
+  requireAuth,
+  mdImportUpload.single('file'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      let rawContent = '';
+      if (req.file) {
+        rawContent = req.file.buffer.toString('utf-8');
+      } else if (typeof req.body?.content === 'string') {
+        rawContent = req.body.content;
+      } else {
+        return res.status(400).json({ error: 'Provide a Markdown file or content string.' });
+      }
+
+      const parsed = parseDocumentMarkdown(rawContent);
+      let requestedTemplateId =
+        (typeof req.body?.template_id === 'string' && req.body.template_id.trim()) ||
+        (typeof parsed.frontmatter.template_id === 'string' && parsed.frontmatter.template_id.trim()) ||
+        '';
+
+      let template: Template | null = null;
+      if (requestedTemplateId) {
+        template = await fetchTemplateById(requestedTemplateId);
+      }
+
+      // Fallback lookup by frontmatter template_title if template_id wasn't found
+      if (!template && typeof parsed.frontmatter.template_title === 'string' && parsed.frontmatter.template_title.trim()) {
+        const [rows] = await pool.query<any[]>(
+          `SELECT * FROM templates
+           WHERE LOWER(title) = LOWER(?)
+             AND (visibility = 'public' OR created_by = ? OR (organization_id IS NOT NULL AND organization_id IN (SELECT organization_id FROM organization_members WHERE user_id = ?)))
+           LIMIT 1`,
+          [parsed.frontmatter.template_title.trim(), user.id, user.id]
+        );
+        if (rows && rows.length > 0) {
+          template = await fetchTemplateById(rows[0].id);
+        }
+      }
+
+      if (!template) {
+        return res.status(400).json({
+          error: 'Could not find matching template. Please select a template explicitly.',
+          frontmatter: parsed.frontmatter,
+        });
+      }
+
+      // Verify user has access to private template
+      if (template.visibility === 'private') {
+        if (template.organization_id) {
+          const isMember = await isOrganizationMember(user.id, template.organization_id);
+          if (!isMember && template.created_by !== user.id && user.user_type !== 'organizer') {
+            return res.status(403).json({ error: 'You do not have access to this private template.' });
+          }
+        } else if (template.created_by !== user.id && user.user_type !== 'organizer') {
+          return res.status(403).json({ error: 'You do not have access to this private template.' });
+        }
+      }
+
+      const preview = matchDocumentToTemplate(parsed, template);
+      return res.json(preview);
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to preview Markdown import', detail: err.message });
+    }
+  }
+);
+
 // POST /api/v1/documents - Create document in project/organization or personal
 documentsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -346,6 +447,7 @@ documentsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res: Re
       author,
       tags,
       elements_data,
+      unmapped_sections,
       document_type,
       is_submittable,
     } = req.body;
@@ -662,9 +764,11 @@ Start typing your LaTeX document here...
       finalElementsData
     );
 
+    const cleanUnmapped = Array.isArray(unmapped_sections) ? unmapped_sections : [];
+
     await pool.query(
-      `INSERT INTO documents (id, title, project_id, organization_id, template_id, template_title, document_type, is_submittable, status, author, created_by, last_edited_by, tags, elements_data, compiled_markdown, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+      `INSERT INTO documents (id, title, project_id, organization_id, template_id, template_title, document_type, is_submittable, status, author, created_by, last_edited_by, tags, elements_data, unmapped_sections, compiled_markdown, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
       [
         docId,
         title.trim(),
@@ -680,6 +784,7 @@ Start typing your LaTeX document here...
         user.id,
         JSON.stringify(cleanTags),
         JSON.stringify(finalElementsData),
+        cleanUnmapped.length > 0 ? JSON.stringify(cleanUnmapped) : null,
         compiledMd,
       ]
     );
@@ -723,7 +828,7 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
       }
     }
 
-    const { title, status, author, tags, elements_data, project_id, organization_id, document_type, is_submittable, compiled_markdown } = req.body;
+    const { title, status, author, tags, elements_data, unmapped_sections, project_id, organization_id, document_type, is_submittable, compiled_markdown } = req.body;
 
     // Only the document creator can edit master submittable documents or non-submittable personal documents
     const isDocCreator = !currentDoc.created_by || user.id === currentDoc.created_by;
@@ -880,9 +985,22 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
       );
     }
 
+    let currentUnmapped: any[] = [];
+    if (typeof currentDoc.unmapped_sections === 'string') {
+      try {
+        const parsed = JSON.parse(currentDoc.unmapped_sections);
+        currentUnmapped = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        currentUnmapped = [];
+      }
+    } else if (Array.isArray(currentDoc.unmapped_sections)) {
+      currentUnmapped = currentDoc.unmapped_sections;
+    }
+    const finalUnmappedSections = Array.isArray(unmapped_sections) ? unmapped_sections : currentUnmapped;
+
     await pool.query(
       `UPDATE documents 
-       SET title = ?, status = ?, author = ?, project_id = ?, organization_id = ?, document_type = ?, is_submittable = ?, last_edited_by = ?, tags = ?, elements_data = ?, compiled_markdown = ?, updated_at = NOW()
+       SET title = ?, status = ?, author = ?, project_id = ?, organization_id = ?, document_type = ?, is_submittable = ?, last_edited_by = ?, tags = ?, elements_data = ?, unmapped_sections = ?, compiled_markdown = ?, updated_at = NOW()
        WHERE id = ?`,
       [
         newTitle,
@@ -895,6 +1013,7 @@ documentsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: 
         user.id,
         JSON.stringify(newTags),
         JSON.stringify(finalElementsData),
+        finalUnmappedSections.length > 0 ? JSON.stringify(finalUnmappedSections) : null,
         compiledMd,
         id,
       ]

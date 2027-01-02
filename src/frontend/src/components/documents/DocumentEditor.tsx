@@ -20,6 +20,9 @@ import {
   Send,
   Lock,
   FileText,
+  FileUp,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { marked } from 'marked';
 import {
@@ -33,10 +36,12 @@ import {
   IterationGroupItem,
   RepeatableSubItem,
   Template,
+  UnmappedImportedSection,
   User as UserModel,
 } from '../../types';
 import { api } from '../../api/client';
 import { MarkdownToolbar } from './MarkdownToolbar';
+import { DocumentMarkdownImportModal } from './DocumentMarkdownImportModal';
 import {
   DEFAULT_CONTAINER_CHILDREN,
   isIterativeElement,
@@ -97,6 +102,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   );
   const [isSubmittable, setIsSubmittable] = useState<boolean>(document.is_submittable || false);
   const [elementsData, setElementsData] = useState<Record<string, any>>(document.elements_data || {});
+  const [unmappedSections, setUnmappedSections] = useState<UnmappedImportedSection[]>(
+    Array.isArray(document.unmapped_sections) ? document.unmapped_sections : []
+  );
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [unmappedExpanded, setUnmappedExpanded] = useState(true);
 
   useEffect(() => {
     if (isIndividualProject && documentType !== 'personal') {
@@ -183,6 +193,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         document_type: isCreator ? documentType : document.document_type,
         is_submittable: isCreator ? isSubmittable : document.is_submittable,
         elements_data: elementsData,
+        unmapped_sections: unmappedSections,
       });
 
       setLastSavedTime(
@@ -230,6 +241,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         document_type: isCreator ? documentType : document.document_type,
         is_submittable: isCreator ? isSubmittable : document.is_submittable,
         elements_data: elementsData,
+        unmapped_sections: unmappedSections,
       });
 
       setStatus('in_review');
@@ -617,6 +629,19 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               </button>
             </div>
 
+            {/* Import Markdown into Form */}
+            {template && !isPersonalMasterNonCreator && !isTeamMasterNonCreator && (
+              <button
+                type="button"
+                onClick={() => setShowImportModal(true)}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors"
+                title="Import Markdown file to auto-fill template sections"
+              >
+                <FileUp className="w-3.5 h-3.5 mr-1" />
+                Import .md
+              </button>
+            )}
+
             {/* Switch to full View/Preview */}
             <button
               type="button"
@@ -920,6 +945,91 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
           {/* Center Column: Dynamic Form generated from Template Elements */}
           <div className={`${viewMode === 'split' ? 'lg:col-span-5' : 'lg:col-span-9'} space-y-6`}>
+            {unmappedSections.length > 0 && (
+              <div className="bg-purple-50 border border-purple-200 rounded-xl shadow-sm overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setUnmappedExpanded((prev) => !prev)}
+                  className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-purple-100/60 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-purple-700 shrink-0" />
+                    <span className="text-xs font-bold text-purple-900">
+                      Unmapped Imported Sections ({unmappedSections.length})
+                    </span>
+                    <span className="text-[11px] text-purple-700">
+                      — preserved without blocking Save or Submit
+                    </span>
+                  </div>
+                  {unmappedExpanded ? (
+                    <ChevronUp className="w-4 h-4 text-purple-700" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-purple-700" />
+                  )}
+                </button>
+                {unmappedExpanded && (
+                  <div className="px-4 pb-4 space-y-2.5 border-t border-purple-200/80 pt-3">
+                    {unmappedSections.map((sec) => (
+                      <div
+                        key={sec.id}
+                        className="bg-white border border-purple-200 rounded-lg p-3 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-xs font-bold text-slate-900 truncate">
+                              {sec.heading}
+                            </span>
+                            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
+                              {sec.reason}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <select
+                              defaultValue=""
+                              onChange={(e) => {
+                                const targetId = e.target.value;
+                                if (!targetId) return;
+                                setElementsData((prev) => {
+                                  const existing = prev[targetId];
+                                  const appended =
+                                    typeof existing === 'string' && existing.trim()
+                                      ? `${existing}\n\n### ${sec.heading}\n\n${sec.content}`
+                                      : sec.content;
+                                  return { ...prev, [targetId]: appended };
+                                });
+                                setUnmappedSections((prev) => prev.filter((u) => u.id !== sec.id));
+                                e.target.value = '';
+                              }}
+                              className="text-[11px] px-2 py-1 border border-slate-300 rounded bg-white text-slate-700"
+                            >
+                              <option value="">Move to section...</option>
+                              {elementsList.map((el) => (
+                                <option key={el.id} value={el.id}>
+                                  {el.label}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setUnmappedSections((prev) => prev.filter((u) => u.id !== sec.id))
+                              }
+                              className="p-1 text-slate-400 hover:text-red-600 rounded hover:bg-red-50"
+                              title="Remove unmapped section"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <pre className="text-[11px] font-mono text-slate-600 whitespace-pre-wrap max-h-32 overflow-y-auto bg-slate-50 p-2 rounded border border-slate-200">
+                          {sec.content || '(empty)'}
+                        </pre>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {elementsList.map((elem) => {
               const currentVal = elementsData[elem.id];
               const tab = previewTabPerElement[elem.id] || 'write';
@@ -1454,6 +1564,51 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           )}
         </div>
       </div>
+
+      {template && (
+        <DocumentMarkdownImportModal
+          isOpen={showImportModal}
+          template={template}
+          currentElementsData={elementsData}
+          onClose={() => setShowImportModal(false)}
+          onApply={({
+            elementsData: importedData,
+            unmappedSections: importedUnmapped,
+            mode,
+            frontmatterTitle,
+            frontmatterAuthor,
+            frontmatterTags,
+          }) => {
+            setElementsData((prev) => {
+              if (mode === 'overwrite') {
+                return { ...prev, ...importedData };
+              }
+              const next = { ...prev };
+              for (const [k, v] of Object.entries(importedData)) {
+                const cur = next[k];
+                const isEmpty =
+                  cur === undefined ||
+                  cur === null ||
+                  cur === '' ||
+                  (Array.isArray(cur) && cur.length === 0);
+                if (isEmpty) {
+                  next[k] = v;
+                }
+              }
+              return next;
+            });
+            if (importedUnmapped.length > 0) {
+              setUnmappedSections((prev) => [...prev, ...importedUnmapped]);
+              setUnmappedExpanded(true);
+            }
+            if (frontmatterTitle && !title.trim()) setTitle(frontmatterTitle);
+            if (frontmatterAuthor && !author.trim()) setAuthor(frontmatterAuthor);
+            if (frontmatterTags && frontmatterTags.length > 0 && !tagsInput.trim()) {
+              setTagsInput(frontmatterTags.join(', '));
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

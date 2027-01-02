@@ -345,7 +345,7 @@ export const PersonalHomepage: React.FC<PersonalHomepageProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl transition-colors cursor-pointer"
                     >
                       <Layers className="w-3.5 h-3.5" />
-                      <span>Team Formations</span>
+                      <span>Team</span>
                     </button>
                   )}
 

@@ -17,6 +17,7 @@ import { CreateOrganizationPage } from './components/organizations/CreateOrganiz
 import { ProjectManagement } from './components/projects/ProjectManagement';
 import { TeamManagement } from './components/teams/TeamManagement';
 import { CreatorSubmissionsPage } from './components/submissions/CreatorSubmissionsPage';
+import { HelpPage } from './components/help/HelpPage';
 import { AlertTriangle, Check, KeyRound } from 'lucide-react';
 import { DeleteDocumentModal } from './components/documents/DeleteDocumentModal';
 import { LatexDocumentEditor } from './components/documents/latex/LatexDocumentEditor';
@@ -25,6 +26,7 @@ import { LatexVersionPage } from './components/documents/latex/LatexVersionPage'
 import { WordDocumentEditor } from './components/documents/word/WordDocumentEditor';
 import { CreateWordDocumentModal } from './components/documents/word/CreateWordDocumentModal';
 import { PdfDocumentEditor } from './components/documents/pdf/PdfDocumentEditor';
+import { CreatePdfDocumentModal } from './components/documents/pdf/CreatePdfDocumentModal';
 import { MarkdownFileEditor } from './components/documents/markdown/MarkdownFileEditor';
 import { CreateMarkdownFileModal } from './components/documents/markdown/CreateMarkdownFileModal';
 import { UploadDocumentModal } from './components/documents/UploadDocumentModal';
@@ -59,7 +61,8 @@ type ViewMode =
   | 'edit_latex_template'
   | 'edit_document'
   | 'view_document'
-  | 'latex_versions';
+  | 'latex_versions'
+  | 'help';
 
 export const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewMode>('templates');
@@ -98,6 +101,7 @@ export const App: React.FC = () => {
   const [isCreateLatexModalOpen, setIsCreateLatexModalOpen] = useState(false);
   const [modalInitialLatexTemplateId, setModalInitialLatexTemplateId] = useState<string | null>(null);
   const [isCreateWordModalOpen, setIsCreateWordModalOpen] = useState(false);
+  const [isCreatePdfModalOpen, setIsCreatePdfModalOpen] = useState(false);
   const [isCreateMarkdownFileModalOpen, setIsCreateMarkdownFileModalOpen] = useState(false);
   const [modalInitialMarkdownProjectId, setModalInitialMarkdownProjectId] = useState<string | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -759,6 +763,7 @@ export const App: React.FC = () => {
               setIsCreateLatexModalOpen(true);
             }}
             onOpenCreateWordModal={() => setIsCreateWordModalOpen(true)}
+            onOpenCreatePdfModal={() => setIsCreatePdfModalOpen(true)}
             onOpenUploadModal={() => setIsUploadModalOpen(true)}
             onOpenMoveWorkspace={(doc) => setDocumentPendingWorkspaceMove(doc)}
             onOpenLatexVersions={(docId) => {
@@ -767,6 +772,13 @@ export const App: React.FC = () => {
             }}
             onRefreshDocuments={loadDocuments}
             showToast={showToast}
+          />
+        )}
+
+        {currentView === 'help' && (
+          <HelpPage
+            currentUser={currentUser}
+            onNavigate={(view) => setCurrentView(view as ViewMode)}
           />
         )}
 
@@ -1300,6 +1312,23 @@ export const App: React.FC = () => {
         activeOrganizationId={resolvedSingleOrgId}
         initialProjectId={activeProjectId}
         onClose={() => setIsCreateWordModalOpen(false)}
+        onCreated={async (newDoc) => {
+          await loadDocuments();
+          setActiveDocId(newDoc.id);
+          setCurrentView('edit_document');
+        }}
+        showToast={showToast}
+      />
+
+      {/* Modal: Create Blank PDF Document */}
+      <CreatePdfDocumentModal
+        isOpen={isCreatePdfModalOpen}
+        organizations={organizations}
+        projects={allProjects}
+        currentUser={currentUser}
+        activeOrganizationId={resolvedSingleOrgId}
+        initialProjectId={activeProjectId}
+        onClose={() => setIsCreatePdfModalOpen(false)}
         onCreated={async (newDoc) => {
           await loadDocuments();
           setActiveDocId(newDoc.id);

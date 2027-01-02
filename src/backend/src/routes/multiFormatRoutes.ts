@@ -1,6 +1,9 @@
 import { Router, Response } from 'express';
 import crypto from 'crypto';
 import path from 'path';
+import { execFile } from 'child_process';
+import fs from 'fs/promises';
+import os from 'os';
 import multer from 'multer';
 import JSZip from 'jszip';
 import { ensureUserPersonalOrganization, pool } from '../db';
@@ -27,7 +30,15 @@ import {
   normalizePageSetup,
   parseDocxToHtml,
 } from '../wordService';
-import { bakePdfWithAnnotations, inspectPdfBuffer, normalizePdfAnnotations } from '../pdfService';
+import {
+  bakePdfWithAnnotations,
+  createBlankPdfBuffer,
+  extractPdfPages,
+  inspectPdfBuffer,
+  mergePdfBuffers,
+  normalizePdfAnnotations,
+  parsePageRangeString,
+} from '../pdfService';
 
 export const multiFormatRouter = Router();
 
@@ -1103,6 +1114,130 @@ multiFormatRouter.get('/documents/:id/word/download', requireAuth, async (req: A
 // 3. PDF Studio Inspection, Streaming & Non-Destructive Baking APIs
 // ==============================================================================
 
+// POST /api/v1/documents/pdf - Create a new blank PDF document from scratch
+multiFormatRouter.post('/documents/pdf', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = req.user!;
+    const {
+      title,
+      organization_id,
+      team_id,
+      project_id,
+      document_type,
+      author,
+      tags,
+      page_size,
+      orientation,
+      page_count,
+      background,
+    } = req.body || {};
+
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ error: 'Document title is required' });
+    }
+
+    const ws = await resolveTargetWorkspace(
+      user,
+      organization_id || team_id,
+      project_id,
+      document_type
+    );
+    if (!ws.ok) {
+      return res.status(ws.status).json({ error: ws.error });
+    }
+
+    const cleanTitle = title.trim();
+    const cleanAuthor =
+      (author && typeof author === 'string' && author.trim()) || user.name || user.username;
+    const cleanTags = parseTagsInput(tags);
+    const chosenSize =
+      page_size === 'a4' || page_size === 'legal' || page_size === 'letter' ? page_size : 'letter';
+    const chosenOrientation = orientation === 'landscape' ? 'landscape' : 'portrait';
+    const chosenBg =
+      background === 'lined' || background === 'grid' || background === 'blank'
+        ? background
+        : 'blank';
+    const chosenCount = Math.max(1, Math.min(50, Math.floor(Number(page_count) || 1)));
+
+    const { buffer, pageCount, defaultAnnotations } = await createBlankPdfBuffer({
+      pageSize: chosenSize,
+      orientation: chosenOrientation,
+      pageCount: chosenCount,
+      background: chosenBg,
+      title: cleanTitle,
+      author: cleanAuthor,
+    });
+
+    const docId = `doc-${crypto.randomBytes(4).toString('hex')}`;
+    const pdfRowId = `pdf-${crypto.randomUUID()}`;
+    const ver0Id = `ver-${crypto.randomUUID()}`;
+
+    await pool.query(
+      `INSERT INTO documents (
+         id, title, project_id, organization_id, template_id, template_title,
+         document_type, format, is_submittable, status, author, created_by, last_edited_by,
+         version_tag, current_version_id, rev, tags, elements_data, compiled_markdown, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, 'tpl-pdf-document', 'PDF Document', ?, 'pdf', FALSE, 'draft', ?, ?, ?, '0', ?, 1, ?, ?, '', NOW(), NOW())`,
+      [
+        docId,
+        cleanTitle,
+        ws.projectId,
+        ws.organizationId,
+        ws.docType,
+        cleanAuthor,
+        user.id,
+        user.id,
+        ver0Id,
+        JSON.stringify(cleanTags),
+        JSON.stringify({
+          created_blank: true,
+          page_size: chosenSize,
+          orientation: chosenOrientation,
+          background: chosenBg,
+          page_count: pageCount,
+        }),
+      ]
+    );
+
+    await pool.query(
+      `INSERT INTO pdf_documents (
+         id, document_id, original_pdf_data, current_pdf_data, annotations_json,
+         page_count, original_filename, file_size, rev, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())`,
+      [
+        pdfRowId,
+        docId,
+        buffer,
+        buffer,
+        JSON.stringify(defaultAnnotations),
+        pageCount,
+        `${cleanTitle}.pdf`,
+        buffer.length,
+      ]
+    );
+
+    await pool.query(
+      `INSERT INTO document_versions (
+         id, document_id, format, version_number, version_tag, comment,
+         created_by, creator_name, snapshot_meta, binary_data, created_at
+       ) VALUES (?, ?, 'pdf', 0, '0', 'Initial blank PDF document', ?, ?, ?, ?, NOW())`,
+      [
+        ver0Id,
+        docId,
+        user.id,
+        cleanAuthor,
+        JSON.stringify({ annotations: defaultAnnotations, page_count: pageCount }),
+        buffer,
+      ]
+    );
+
+    const created = await fetchFormattedDocument(docId);
+    return res.status(201).json(created);
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to create blank PDF document', detail: err.message });
+  }
+});
+
 // GET /api/v1/documents/:id/pdf - Load PDF metadata & interactive annotations state
 multiFormatRouter.get('/documents/:id/pdf', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -1302,6 +1437,216 @@ multiFormatRouter.put('/documents/:id/pdf', requireAuth, async (req: Authenticat
     return res.status(500).json({ error: 'Failed to save PDF edits', detail: err.message });
   }
 });
+
+// POST /api/v1/documents/:id/pdf/merge - Append pages from another PDF into this document
+multiFormatRouter.post(
+  '/documents/:id/pdf/merge',
+  requireAuth,
+  upload.single('file'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const docId = req.params.id;
+      const user = req.user!;
+      const file = req.file;
+      if (!file) {
+        return res.status(400).json({ error: 'Please upload a .pdf file to merge.' });
+      }
+
+      const [docRows] = await pool.query<any[]>('SELECT * FROM documents WHERE id = ?', [docId]);
+      if (!docRows || docRows.length === 0) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+      const doc = docRows[0];
+      if (!(await canEditDocument(user, doc))) {
+        return res.status(403).json({ error: 'You do not have permission to edit this PDF.' });
+      }
+
+      const [pdfRows] = await pool.query<any[]>(
+        'SELECT original_pdf_data, annotations_json, rev FROM pdf_documents WHERE document_id = ?',
+        [docId]
+      );
+      if (!pdfRows || pdfRows.length === 0) {
+        return res.status(404).json({ error: 'PDF payload not found' });
+      }
+      const currentPdf = pdfRows[0];
+
+      let mergedResult: { mergedBuffer: Buffer; originalPageCount: number; addedCount: number };
+      try {
+        mergedResult = await mergePdfBuffers(Buffer.from(currentPdf.original_pdf_data), file.buffer);
+      } catch (err: any) {
+        return res.status(400).json({ error: 'Invalid PDF file to merge.', detail: err.message });
+      }
+
+      const existingState =
+        typeof currentPdf.annotations_json === 'string'
+          ? JSON.parse(currentPdf.annotations_json)
+          : currentPdf.annotations_json || {};
+      const normalized = normalizePdfAnnotations(existingState, mergedResult.originalPageCount);
+
+      for (let i = 0; i < mergedResult.addedCount; i++) {
+        const origIdx = mergedResult.originalPageCount + i;
+        normalized.pages.push({
+          id: `orig-${origIdx}`,
+          source: 'original',
+          originalPageIndex: origIdx,
+          rotation: 0,
+        });
+      }
+
+      const baked = await bakePdfWithAnnotations(mergedResult.mergedBuffer, normalized);
+      const nextRev = Number(currentPdf.rev || 1) + 1;
+
+      await pool.query(
+        `UPDATE pdf_documents
+         SET original_pdf_data = ?, current_pdf_data = ?, annotations_json = ?, page_count = ?, file_size = ?, rev = ?, updated_at = NOW()
+         WHERE document_id = ?`,
+        [
+          mergedResult.mergedBuffer,
+          baked.buffer,
+          JSON.stringify(baked.normalizedState),
+          baked.pageCount,
+          baked.buffer.length,
+          nextRev,
+          docId,
+        ]
+      );
+
+      await pool.query(
+        `UPDATE documents SET last_edited_by = ?, rev = ?, updated_at = NOW() WHERE id = ?`,
+        [user.id, nextRev, docId]
+      );
+
+      return res.json({
+        added_pages: mergedResult.addedCount,
+        original_page_count: mergedResult.originalPageCount + mergedResult.addedCount,
+        page_count: baked.pageCount,
+        annotations: baked.normalizedState,
+        rev: nextRev,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to merge PDF', detail: err.message });
+    }
+  }
+);
+
+// GET /api/v1/documents/:id/pdf/extract?pages=1-3,5 - Extract selected pages as a new PDF download
+multiFormatRouter.get(
+  '/documents/:id/pdf/extract',
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const docId = req.params.id;
+      const user = req.user!;
+      const rangeParam = String(req.query.pages || '').trim();
+
+      const [docRows] = await pool.query<any[]>('SELECT * FROM documents WHERE id = ?', [docId]);
+      if (!docRows || docRows.length === 0) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+      const doc = docRows[0];
+      if (!(await canViewDocument(user, doc))) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const [pdfRows] = await pool.query<any[]>(
+        'SELECT current_pdf_data, page_count FROM pdf_documents WHERE document_id = ?',
+        [docId]
+      );
+      if (!pdfRows || pdfRows.length === 0 || !pdfRows[0].current_pdf_data) {
+        return res.status(404).json({ error: 'PDF binary not found' });
+      }
+
+      const totalPages = Number(pdfRows[0].page_count || 1);
+      const indices = parsePageRangeString(rangeParam, totalPages);
+      if (indices.length === 0) {
+        return res.status(400).json({
+          error: `Invalid page range "${rangeParam}". Example: 1-3, 5 (max page ${totalPages}).`,
+        });
+      }
+
+      const extractedBuf = await extractPdfPages(Buffer.from(pdfRows[0].current_pdf_data), indices);
+      const safeFile = (doc.title || 'document').replace(/[^a-zA-Z0-9._-]+/g, '_');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${safeFile}_pages_${rangeParam.replace(/[^0-9,-]/g, '')}.pdf"`
+      );
+      res.setHeader('Content-Length', extractedBuf.length);
+      return res.send(extractedBuf);
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to extract PDF pages', detail: err.message });
+    }
+  }
+);
+
+// POST /api/v1/documents/:id/pdf/protect - Export a password-protected copy (requires qpdf in container)
+multiFormatRouter.post(
+  '/documents/:id/pdf/protect',
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const docId = req.params.id;
+    const user = req.user!;
+    const password = String(req.body?.password || '');
+    if (password.length < 4) {
+      return res.status(400).json({ error: 'Password must be at least 4 characters long.' });
+    }
+
+    let tmpDir: string | null = null;
+    try {
+      const [docRows] = await pool.query<any[]>('SELECT * FROM documents WHERE id = ?', [docId]);
+      if (!docRows || docRows.length === 0) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+      const doc = docRows[0];
+      if (!(await canViewDocument(user, doc))) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const [pdfRows] = await pool.query<any[]>(
+        'SELECT current_pdf_data FROM pdf_documents WHERE document_id = ?',
+        [docId]
+      );
+      if (!pdfRows || pdfRows.length === 0 || !pdfRows[0].current_pdf_data) {
+        return res.status(404).json({ error: 'PDF binary not found' });
+      }
+
+      tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pdf-protect-'));
+      const inPath = path.join(tmpDir, 'in.pdf');
+      const outPath = path.join(tmpDir, 'out.pdf');
+      await fs.writeFile(inPath, Buffer.from(pdfRows[0].current_pdf_data));
+
+      await new Promise<void>((resolve, reject) => {
+        execFile(
+          'qpdf',
+          ['--encrypt', password, password, '256', '--', inPath, outPath],
+          (err) => {
+            if (err) reject(err);
+            else resolve();
+          }
+        );
+      });
+
+      const protectedBuf = await fs.readFile(outPath);
+      const safeFile = (doc.title || 'document').replace(/[^a-zA-Z0-9._-]+/g, '_');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFile}_protected.pdf"`);
+      res.setHeader('Content-Length', protectedBuf.length);
+      return res.send(protectedBuf);
+    } catch (err: any) {
+      if (err && (err.code === 'ENOENT' || /not found/i.test(String(err.message)))) {
+        return res.status(501).json({
+          error:
+            'Password encryption requires qpdf installed in the backend container (apk add qpdf / apt-get install -y qpdf).',
+        });
+      }
+      return res.status(500).json({ error: 'Failed to encrypt PDF', detail: err.message });
+    } finally {
+      if (tmpDir) {
+        await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+      }
+    }
+  }
+);
 
 // ==============================================================================
 // 4. Freeform / Uploaded Markdown File Editing APIs (format = 'markdown_file')

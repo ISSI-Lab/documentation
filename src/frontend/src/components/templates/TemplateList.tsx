@@ -18,8 +18,13 @@ import {
   BookOpen,
   Presentation,
   Sparkles,
+  FileUp,
+  Download,
 } from 'lucide-react';
 import { LatexTemplate, Organization, Team, Template, User } from '../../types';
+import { api } from '../../api/client';
+import { TemplateImportModal } from './TemplateImportModal';
+import { TemplateSyntaxGuidePage } from './TemplateSyntaxGuidePage';
 
 interface TemplateListProps {
   templates: Template[];
@@ -81,6 +86,8 @@ export const TemplateList: React.FC<TemplateListProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'public' | 'personal' | 'organizations'>('all');
   const [selectedOrgId, setSelectedOrgId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [showSyntaxGuide, setShowSyntaxGuide] = useState(false);
 
   const isAllOrgsMode = activeOrganizationId === 'all';
   const scopedSingleOrg = !isAllOrgsMode
@@ -214,6 +221,31 @@ export const TemplateList: React.FC<TemplateListProps> = ({
     return true;
   });
 
+  if (showSyntaxGuide) {
+    return (
+      <>
+        <TemplateSyntaxGuidePage
+          onBack={() => setShowSyntaxGuide(false)}
+          onOpenImportModal={
+            currentUser
+              ? () => {
+                  setShowSyntaxGuide(false);
+                  setShowImportModal(true);
+                }
+              : undefined
+          }
+        />
+        <TemplateImportModal
+          isOpen={showImportModal}
+          organizations={organizations}
+          activeOrganizationId={activeOrganizationId}
+          onClose={() => setShowImportModal(false)}
+          onImported={() => window.location.reload()}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Slim Public Template Pool Banner (Shown when not logged in) */}
@@ -269,14 +301,34 @@ export const TemplateList: React.FC<TemplateListProps> = ({
         <div className="mt-4 sm:mt-0 flex items-center flex-wrap gap-2">
           {currentUser ? (
             activeFormatTab === 'markdown' ? (
-              <button
-                type="button"
-                onClick={onCreateNewTemplate}
-                className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4 mr-1.5" />
-                New Form Template
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSyntaxGuide(true)}
+                  className="inline-flex items-center px-3 py-2 border border-slate-300 text-xs font-semibold shadow-sm text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+                  title="How to write .template.md files and import documents"
+                >
+                  <BookOpen className="w-4 h-4 mr-1.5 text-slate-600" />
+                  Syntax Guide
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowImportModal(true)}
+                  className="inline-flex items-center px-3.5 py-2 border border-slate-300 text-xs font-semibold shadow-sm text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+                  title="Import template from .template.md or .json"
+                >
+                  <FileUp className="w-4 h-4 mr-1.5 text-indigo-600" />
+                  Import Template
+                </button>
+                <button
+                  type="button"
+                  onClick={onCreateNewTemplate}
+                  className="inline-flex items-center px-4 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4 mr-1.5" />
+                  New Form Template
+                </button>
+              </div>
             ) : (
               onCreateNewLatexTemplate && (
                 <button
@@ -290,9 +342,19 @@ export const TemplateList: React.FC<TemplateListProps> = ({
               )
             )
           ) : (
-            <span className="inline-flex items-center text-xs text-slate-500 italic bg-slate-100 px-3 py-1.5 border border-slate-200 rounded">
-              Sign In/Register to create & use templates
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSyntaxGuide(true)}
+                className="inline-flex items-center px-3 py-1.5 border border-slate-300 text-xs font-semibold shadow-sm text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 mr-1.5 text-slate-600" />
+                Syntax Guide
+              </button>
+              <span className="inline-flex items-center text-xs text-slate-500 italic bg-slate-100 px-3 py-1.5 border border-slate-200 rounded">
+                Sign In/Register to create & use templates
+              </span>
+            </div>
           )}
         </div>
       </div>
@@ -637,7 +699,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                   {/* Card Actions */}
                   <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
                     <div className="flex items-center space-x-1">
-                      {currentUser ? (
+                    {currentUser ? (
                         <>
                           {onEditLatexTemplate && (
                             <button
@@ -851,6 +913,22 @@ export const TemplateList: React.FC<TemplateListProps> = ({
                 {/* Card Actions */}
                 <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
                   <div className="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      onClick={() => api.exportTemplate(template.id, 'md')}
+                      title="Export template (.template.md)"
+                      className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-200 transition-colors cursor-pointer border border-transparent hover:border-slate-300"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.exportTemplate(template.id, 'blank_form')}
+                      title="Download fillable blank form (.md)"
+                      className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer border border-transparent hover:border-emerald-200"
+                    >
+                      <FileText className="w-4 h-4" />
+                    </button>
                     {currentUser ? (
                       <>
                         <button
@@ -905,6 +983,20 @@ export const TemplateList: React.FC<TemplateListProps> = ({
           })}
         </div>
       )}
+
+      <TemplateImportModal
+        isOpen={showImportModal}
+        organizations={organizations}
+        activeOrganizationId={activeOrganizationId}
+        onClose={() => setShowImportModal(false)}
+        onOpenGuide={() => {
+          setShowImportModal(false);
+          setShowSyntaxGuide(true);
+        }}
+        onImported={() => {
+          window.location.reload();
+        }}
+      />
     </div>
   );
 };

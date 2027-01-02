@@ -1,8 +1,21 @@
 import { Router, Response } from 'express';
 import crypto from 'crypto';
+import multer from 'multer';
 import { pool, seedDefaultTemplates, seedDefaultLatexTemplates } from '../db';
 import { DocumentElementConfig, Template, TemplateVisibility } from '../models';
 import { AuthenticatedRequest, isOrganizationCreator, isOrganizationManager, isOrganizationMember, optionalAuth, requireAuth } from '../auth';
+import {
+  generateBlankDocumentForm,
+  parseTemplateMarkdown,
+  serializeTemplateToMarkdown,
+  slugifyId,
+  VALID_ELEMENT_TYPES,
+} from '../templateSyntax';
+
+const importUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 export const templatesRouter = Router();
 
@@ -120,6 +133,156 @@ templatesRouter.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Re
     res.json(templates);
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to retrieve templates', detail: err.message });
+  }
+});
+
+// POST /api/v1/templates/parse-import - Dry-run parse & validate .template.md or .json template upload
+templatesRouter.post(
+  '/parse-import',
+  requireAuth,
+  importUpload.single('file'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      let rawContent = '';
+      let filename = '';
+      if (req.file) {
+        rawContent = req.file.buffer.toString('utf-8');
+        filename = req.file.originalname || '';
+      } else if (typeof req.body?.content === 'string') {
+        rawContent = req.body.content;
+        filename = typeof req.body?.filename === 'string' ? req.body.filename : '';
+      } else {
+        return res.status(400).json({ error: 'Provide a template file or raw content string.' });
+      }
+
+      const lower = filename.toLowerCase();
+      const trimmed = rawContent.trim();
+      const looksLikeJson = lower.endsWith('.json') || (!lower.endsWith('.md') && trimmed.startsWith('{'));
+
+      if (looksLikeJson) {
+        let parsed: any;
+        try {
+          parsed = JSON.parse(rawContent);
+        } catch (err: any) {
+          return res.json({
+            valid: false,
+            format: 'json',
+            errors: [{ line: 1, message: `Invalid JSON: ${err.message}` }],
+            warnings: [],
+            template: null,
+          });
+        }
+
+        const errors: Array<{ line: number; heading?: string; message: string }> = [];
+        const warnings: string[] = [];
+        const rawElements = Array.isArray(parsed.document_elements) ? parsed.document_elements : [];
+        if (rawElements.length === 0) {
+          errors.push({ line: 1, message: 'JSON template must include a non-empty document_elements array.' });
+        }
+        rawElements.forEach((el: any, idx: number) => {
+          if (!el || !el.field_type || !VALID_ELEMENT_TYPES.has(el.field_type)) {
+            errors.push({
+              line: idx + 1,
+              heading: el?.label || `Element ${idx + 1}`,
+              message: `Element ${idx + 1} is missing a valid explicit field_type.`,
+            });
+          }
+        });
+
+        if (errors.length > 0) {
+          return res.json({ valid: false, format: 'json', errors, warnings, template: null });
+        }
+
+        const sanitized = sanitizeDocumentElements(rawElements);
+        return res.json({
+          valid: true,
+          format: 'json',
+          errors: [],
+          warnings,
+          template: {
+            title: String(parsed.title || 'Imported Template').trim(),
+            description: String(parsed.description || '').trim(),
+            category: String(parsed.category || 'General').trim(),
+            icon: String(parsed.icon || 'file-text').trim(),
+            tags: Array.isArray(parsed.tags) ? parsed.tags.map((t: any) => String(t).trim()).filter(Boolean) : [],
+            document_elements: sanitized,
+          },
+        });
+      }
+
+      const result = parseTemplateMarkdown(rawContent);
+      if (result.valid && result.template?.document_elements) {
+        result.template.document_elements = sanitizeDocumentElements(result.template.document_elements);
+      }
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to parse template import', detail: err.message });
+    }
+  }
+);
+
+// GET /api/v1/templates/:id/export?format=md|json|blank_form
+templatesRouter.get('/:id/export', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const [rows] = await pool.query<any[]>(
+      `SELECT t.*, u.name as creator_name, u.username as creator_username
+       FROM templates t
+       LEFT JOIN users u ON t.created_by = u.id
+       WHERE t.id = ?`,
+      [req.params.id]
+    );
+    if (!rows || rows.length === 0) {
+      return res.status(404).json({ error: 'Template not found' });
+    }
+    const template = formatTemplateRow(rows[0]);
+    if (template.visibility === 'private') {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(403).json({ error: 'Private templates can only be exported after signing in' });
+      }
+      if (template.organization_id) {
+        const isMember = await isOrganizationMember(userId, template.organization_id);
+        if (!isMember && template.created_by !== userId && req.user?.user_type !== 'organizer') {
+          return res.status(403).json({ error: 'You do not have permission to export this template' });
+        }
+      } else if (template.created_by !== userId && req.user?.user_type !== 'organizer') {
+        return res.status(403).json({ error: 'You do not have permission to export this template' });
+      }
+    }
+
+    const format = String(req.query.format || 'md').toLowerCase();
+    const baseSlug = slugifyId(template.title) || 'template';
+
+    if (format === 'json') {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${baseSlug}.template.json"`);
+      return res.send(
+        JSON.stringify(
+          {
+            title: template.title,
+            description: template.description,
+            category: template.category,
+            icon: template.icon,
+            tags: template.tags,
+            document_elements: template.document_elements,
+          },
+          null,
+          2
+        )
+      );
+    }
+
+    if (format === 'blank_form') {
+      res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${baseSlug}.blank-form.md"`);
+      return res.send(generateBlankDocumentForm(template));
+    }
+
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${baseSlug}.template.md"`);
+    return res.send(serializeTemplateToMarkdown(template));
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to export template', detail: err.message });
   }
 });
 

@@ -17,6 +17,7 @@ import {
   KeyRound,
   Lock,
   Send,
+  HelpCircle,
 } from 'lucide-react';
 import { Organization, User } from '../types';
 
@@ -308,27 +309,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                     </div>
                   </button>
 
-                  {currentUser && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onNavigate('submissions');
-                        setIsMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center space-x-3 px-4 py-2.5 text-xs font-medium text-left transition-colors cursor-pointer ${
-                        currentView === 'submissions'
-                          ? 'bg-blue-50 text-blue-700 font-bold border-l-4 border-blue-600'
-                          : 'hover:bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      <Send className="w-4 h-4 text-blue-600" />
-                      <div>
-                        <div className="font-semibold">Submissions Hub</div>
-                        <div className="text-[12px] text-slate-400">Review all participant and team deliverables</div>
-                      </div>
-                    </button>
-                  )}
-
                   <button
                     type="button"
                     onClick={() => {
@@ -387,8 +367,27 @@ export const Navigation: React.FC<NavigationProps> = ({
                       >
                         <Users className="w-4 h-4 text-indigo-600" />
                         <div>
-                          <div className="font-semibold">Team Formations</div>
+                          <div className="font-semibold">Team</div>
                           <div className="text-[12px] text-slate-400">Manage squads & reusable team formations</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigate('submissions');
+                          setIsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-xs font-medium text-left transition-colors cursor-pointer border-t border-slate-100 ${
+                          currentView === 'submissions'
+                            ? 'bg-blue-50 text-blue-700 font-bold border-l-4 border-blue-600'
+                            : 'hover:bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        <Send className="w-4 h-4 text-blue-600" />
+                        <div>
+                          <div className="font-semibold">Submissions Hub</div>
+                          <div className="text-[12px] text-slate-400">Review all participant and team deliverables</div>
                         </div>
                       </button>
                     </>
@@ -400,6 +399,21 @@ export const Navigation: React.FC<NavigationProps> = ({
 
           {/* Right Action & User Controls */}
           <div className="flex items-center space-x-2 sm:space-x-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('help')}
+              data-testid="navbar-help-btn"
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors shadow-2xs cursor-pointer whitespace-nowrap ${
+                currentView === 'help'
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-400 font-semibold'
+                  : 'text-slate-700 hover:text-indigo-700 bg-white hover:bg-indigo-50/70 border-slate-300 hover:border-indigo-300'
+              }`}
+              title="Help & Workflow Guide"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-indigo-600 flex-shrink-0" />
+              <span className="hidden sm:inline">Help</span>
+            </button>
+
             {currentUser && onOpenJoinOrganization && (
               <div className="flex items-center space-x-2">
                 <button

@@ -133,6 +133,17 @@ declare module 'lucide-react' {
   export const Eraser: IconComponent;
   export const FileBadge: IconComponent;
   export const FileCheck2: IconComponent;
+  export const Grid: IconComponent;
+  export const ArrowUpRight: IconComponent;
+  export const BringToFront: IconComponent;
+  export const EyeOff: IconComponent;
+  export const Merge: IconComponent;
+  export const Minus: IconComponent;
+  export const Scissors: IconComponent;
+  export const SendToBack: IconComponent;
+  export const Settings2: IconComponent;
+  export const Stamp: IconComponent;
+  export const TextCursorInput: IconComponent;
 }
 
 declare module 'pdfjs-dist/build/pdf.worker.min.js?url' {

@@ -291,6 +291,73 @@ export interface DocumentSubmission {
   document_creator_id?: string;
 }
 
+export interface UnmappedImportedSection {
+  id: string;
+  heading: string;
+  level: number;
+  content: string;
+  source_line?: number;
+  reason: 'extra_section' | 'extra_iteration_key' | 'readonly_diff';
+}
+
+export interface TemplateImportError {
+  line: number;
+  heading?: string;
+  message: string;
+}
+
+export interface TemplateImportParseResult {
+  valid: boolean;
+  format: 'template_md' | 'json';
+  errors: TemplateImportError[];
+  warnings: string[];
+  template: TemplateCreatePayload | null;
+}
+
+export interface DocumentImportMatchEntry {
+  element_id: string;
+  element_label: string;
+  field_type: DocumentElementType;
+  required: boolean;
+  heading: string;
+  level: number;
+  source_line: number;
+  match_tier: 'exact_anchor' | 'normalized_heading' | 'fuzzy';
+  confidence: number;
+  raw_content: string;
+  parsed_value: any;
+  warnings: string[];
+}
+
+export interface DocumentImportMissingEntry {
+  element_id: string;
+  element_label: string;
+  field_type: DocumentElementType;
+  required: boolean;
+  default_value: any;
+  status: 'missing_required' | 'missing_optional';
+}
+
+export interface DocumentImportPreviewResult {
+  template_id: string;
+  template_title: string;
+  frontmatter: {
+    template_id?: string;
+    template_title?: string;
+    title?: string;
+    author?: string;
+    status?: string;
+    tags?: string[];
+  };
+  matched: DocumentImportMatchEntry[];
+  suggested: DocumentImportMatchEntry[];
+  missing: DocumentImportMissingEntry[];
+  extra: UnmappedImportedSection[];
+  warnings: string[];
+  elements_data: Record<string, any>;
+  unmapped_sections: UnmappedImportedSection[];
+}
+
 export interface Document {
   id: string;
   title: string;
@@ -314,6 +381,7 @@ export interface Document {
   last_edited_by: string | null;
   tags: string[];
   elements_data: Record<string, any>;
+  unmapped_sections?: UnmappedImportedSection[];
   compiled_markdown: string;
   format?: DocumentFormat;
   rev?: number;
@@ -339,6 +407,7 @@ export interface DocumentCreatePayload {
   author?: string;
   tags?: string[];
   elements_data?: Record<string, any>;
+  unmapped_sections?: UnmappedImportedSection[];
 }
 
 export interface DocumentUpdatePayload {
@@ -353,6 +422,7 @@ export interface DocumentUpdatePayload {
   is_submittable?: boolean;
   tags?: string[];
   elements_data?: Record<string, any>;
+  unmapped_sections?: UnmappedImportedSection[];
   compiled_markdown?: string;
 }
 
@@ -383,35 +453,107 @@ export interface WordWorkspaceResponse {
   word: WordDocumentData;
 }
 
-export type PdfAnnotationType = 'text' | 'highlight' | 'drawing' | 'rect' | 'note';
+export type PdfAnnotationType =
+  | 'text'
+  | 'highlight'
+  | 'drawing'
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'arrow'
+  | 'whiteout'
+  | 'redact'
+  | 'stamp'
+  | 'image'
+  | 'form_text'
+  | 'form_checkbox'
+  | 'form_dropdown'
+  | 'note';
+export type PdfPageBackground = 'blank' | 'lined' | 'grid';
+export type PdfPageSizePreset = 'letter' | 'a4' | 'legal';
+export type PdfFontFamily = 'helvetica' | 'times' | 'courier';
+export type PdfTextAlign = 'left' | 'center' | 'right';
 
 export interface PdfAnnotationItem {
   id: string;
   type: PdfAnnotationType;
   pageIndex: number;
+  pageId?: string;
+  zIndex?: number;
   x: number;
   y: number;
   width?: number;
   height?: number;
+  x2?: number;
+  y2?: number;
   text?: string;
+  fontFamily?: PdfFontFamily;
   fontSize?: number;
   fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
+  textDecoration?: 'none' | 'underline';
+  textAlign?: PdfTextAlign;
   color?: string;
+  fillColor?: string;
   opacity?: number;
   strokeWidth?: number;
+  rotation?: number;
+  imageDataUrl?: string;
+  fieldName?: string;
+  fieldOptions?: string[];
+  checked?: boolean;
+  placeholder?: string;
   points?: Array<{ x: number; y: number }>;
   author?: string;
   createdAt?: string;
 }
 
+export interface PdfMetadataSettings {
+  title?: string;
+  author?: string;
+  subject?: string;
+  keywords?: string;
+}
+
+export interface PdfWatermarkSettings {
+  enabled: boolean;
+  text: string;
+  color?: string;
+  opacity?: number;
+  fontSize?: number;
+  angle?: number;
+}
+
+export interface PdfHeaderFooterSettings {
+  enabled: boolean;
+  left?: string;
+  center?: string;
+  right?: string;
+  fontSize?: number;
+  color?: string;
+}
+
+export interface PdfDocumentSettings {
+  watermark?: PdfWatermarkSettings;
+  header?: PdfHeaderFooterSettings;
+  footer?: PdfHeaderFooterSettings;
+  metadata?: PdfMetadataSettings;
+}
+
 export interface PdfPageDirective {
+  id?: string;
+  source?: 'original' | 'blank';
   originalPageIndex: number;
   rotation: number;
+  width?: number;
+  height?: number;
+  background?: PdfPageBackground;
 }
 
 export interface PdfAnnotationsState {
   pages: PdfPageDirective[];
   items: PdfAnnotationItem[];
+  settings?: PdfDocumentSettings;
 }
 
 export interface PdfDocumentData {

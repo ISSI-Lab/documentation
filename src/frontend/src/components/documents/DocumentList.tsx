@@ -47,6 +47,7 @@ interface DocumentListProps {
   onOpenCreateMarkdownFileModal?: (projectId?: string | null) => void;
   onOpenCreateLatexModal?: () => void;
   onOpenCreateWordModal?: () => void;
+  onOpenCreatePdfModal?: () => void;
   onOpenUploadModal?: () => void;
   onOpenMoveWorkspace?: (doc: Document) => void;
   onEditDocument: (docId: string) => void;
@@ -76,6 +77,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   onOpenCreateMarkdownFileModal,
   onOpenCreateLatexModal,
   onOpenCreateWordModal,
+  onOpenCreatePdfModal,
   onOpenUploadModal,
   onOpenMoveWorkspace,
   onEditDocument,
@@ -99,19 +101,19 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedFormat, setSelectedFormat] = useState<string>('all');
-  const [isMarkdownMenuOpen, setIsMarkdownMenuOpen] = useState(false);
-  const markdownMenuRef = useRef<HTMLDivElement | null>(null);
+  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
+  const createMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!isMarkdownMenuOpen) return;
+    if (!isCreateMenuOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (markdownMenuRef.current && !markdownMenuRef.current.contains(e.target as Node)) {
-        setIsMarkdownMenuOpen(false);
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setIsCreateMenuOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsMarkdownMenuOpen(false);
+        setIsCreateMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -120,7 +122,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isMarkdownMenuOpen]);
+  }, [isCreateMenuOpen]);
 
   // LaTeX Document Info Modal state (for changing title and managing tags)
   const [infoDoc, setInfoDoc] = useState<Document | null>(null);
@@ -516,100 +518,131 @@ export const DocumentList: React.FC<DocumentListProps> = ({
             </button>
           )}
           {canCreateInCurrentContext ? (
-            <>
-              <div className="relative" ref={markdownMenuRef}>
-                <button
-                  type="button"
-                  data-testid="open-markdown-menu-btn"
-                  aria-haspopup="menu"
-                  aria-expanded={isMarkdownMenuOpen}
-                  onClick={() => {
-                    if (onOpenCreateMarkdownFileModal) {
-                      setIsMarkdownMenuOpen((prev) => !prev);
-                    } else {
-                      handleOpenCreateModal();
-                    }
-                  }}
-                  className="inline-flex items-center px-3.5 py-2 border border-blue-700 text-xs font-semibold shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer"
-                >
-                  <PlusCircle className="w-4 h-4 mr-1.5" />
-                  Markdown
-                  {onOpenCreateMarkdownFileModal && (
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 ml-1.5 transition-transform ${
-                        isMarkdownMenuOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  )}
-                </button>
+            <div className="relative" ref={createMenuRef}>
+              <button
+                type="button"
+                data-testid="open-create-menu-btn"
+                aria-haspopup="menu"
+                aria-expanded={isCreateMenuOpen}
+                onClick={() => setIsCreateMenuOpen((prev) => !prev)}
+                className="inline-flex items-center px-3.5 py-2 border border-blue-700 text-xs font-semibold shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4 mr-1.5" />
+                Create
+                <ChevronDown
+                  className={`w-3.5 h-3.5 ml-1.5 transition-transform ${
+                    isCreateMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-                {onOpenCreateMarkdownFileModal && isMarkdownMenuOpen && (
-                  <div
-                    role="menu"
-                    data-testid="markdown-create-menu"
-                    className="absolute right-0 mt-1 w-60 bg-white border border-slate-300 shadow-lg z-30 py-1"
+              {isCreateMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="create-document-menu"
+                  className="absolute right-0 mt-1 w-64 bg-white border border-slate-300 shadow-lg z-30 py-1"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="create-option-markdown-template"
+                    onClick={() => {
+                      setIsCreateMenuOpen(false);
+                      handleOpenCreateModal();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 transition-colors cursor-pointer flex items-start gap-2.5"
                   >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      data-testid="markdown-option-from-template"
-                      onClick={() => {
-                        setIsMarkdownMenuOpen(false);
-                        handleOpenCreateModal();
-                      }}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 transition-colors cursor-pointer flex items-start gap-2.5"
-                    >
-                      <Layers className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">From Template</div>
-                        <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                          Structured template with sharing &amp; submissions
-                        </div>
+                    <Layers className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">Markdown (From Template)</div>
+                      <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                        Structured template with sharing &amp; submissions
                       </div>
-                    </button>
+                    </div>
+                  </button>
+                  {onOpenCreateMarkdownFileModal && (
                     <button
                       type="button"
                       role="menuitem"
-                      data-testid="markdown-option-new-file"
+                      data-testid="create-option-markdown-file"
                       onClick={() => {
-                        setIsMarkdownMenuOpen(false);
+                        setIsCreateMenuOpen(false);
                         onOpenCreateMarkdownFileModal(currentSelectedProject?.id || null);
                       }}
                       className="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 transition-colors cursor-pointer flex items-start gap-2.5 border-t border-slate-100"
                     >
                       <FileText className="w-4 h-4 text-slate-700 mt-0.5 flex-shrink-0" />
                       <div>
-                        <div className="text-xs font-bold text-slate-900">New Markdown</div>
+                        <div className="text-xs font-bold text-slate-900">Markdown (.md)</div>
                         <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
                           Freeform blank .md file without a template
                         </div>
                       </div>
                     </button>
-                  </div>
-                )}
-              </div>
-              {onOpenCreateWordModal && (
-                <button
-                  type="button"
-                  data-testid="open-create-word-btn"
-                  onClick={onOpenCreateWordModal}
-                  className="inline-flex items-center px-3.5 py-2 border border-sky-700 text-xs font-semibold shadow-sm text-white bg-sky-600 hover:bg-sky-700 transition-colors cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 mr-1.5" />
-                  Word
-                </button>
+                  )}
+                  {onOpenCreateWordModal && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="create-option-word"
+                      onClick={() => {
+                        setIsCreateMenuOpen(false);
+                        onOpenCreateWordModal();
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-sky-50 transition-colors cursor-pointer flex items-start gap-2.5 border-t border-slate-100"
+                    >
+                      <FileText className="w-4 h-4 text-sky-600 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">Word (.docx)</div>
+                        <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                          Paginated rich-text Word document
+                        </div>
+                      </div>
+                    </button>
+                  )}
+                  {onOpenCreatePdfModal && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="create-option-pdf"
+                      onClick={() => {
+                        setIsCreateMenuOpen(false);
+                        onOpenCreatePdfModal();
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition-colors cursor-pointer flex items-start gap-2.5 border-t border-slate-100"
+                    >
+                      <FileText className="w-4 h-4 text-rose-600 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">PDF (.pdf)</div>
+                        <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                          PDF document with annotations &amp; signing
+                        </div>
+                      </div>
+                    </button>
+                  )}
+                  {onOpenCreateLatexModal && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="create-option-latex"
+                      onClick={() => {
+                        setIsCreateMenuOpen(false);
+                        onOpenCreateLatexModal();
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50 transition-colors cursor-pointer flex items-start gap-2.5 border-t border-slate-100"
+                    >
+                      <FileCode className="w-4 h-4 text-indigo-600 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">LaTeX (.tex)</div>
+                        <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                          Multi-file LaTeX project with live PDF
+                        </div>
+                      </div>
+                    </button>
+                  )}
+                </div>
               )}
-              {onOpenCreateLatexModal && (
-                <button
-                  type="button"
-                  onClick={onOpenCreateLatexModal}
-                  className="inline-flex items-center px-3.5 py-2 border border-indigo-700 text-xs font-semibold shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
-                >
-                  <FileCode className="w-4 h-4 mr-1.5" />
-                  Latex
-                </button>
-              )}
-            </>
+            </div>
           ) : (
             <button
               type="button"

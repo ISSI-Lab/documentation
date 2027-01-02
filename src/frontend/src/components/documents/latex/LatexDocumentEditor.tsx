@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   Crosshair,
   Save,
   Play,
@@ -131,6 +130,9 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
   // Layout state
   const [showFileTree, setShowFileTree] = useState(true);
   const [viewMode, setViewMode] = useState<'split' | 'editor' | 'preview'>('split');
+  const [toolbarExpanded, setToolbarExpanded] = useState(false);
+  const [toolbarOverflowing, setToolbarOverflowing] = useState(false);
+  const toolbarScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Modals
   const [isNewFileModalOpen, setIsNewFileModalOpen] = useState(false);
@@ -164,6 +166,25 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
     }
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, [isSettingsOpen]);
+
+  // Detect whether the single-line LaTeX quick-insert toolbar overflows its width
+  useEffect(() => {
+    const el = toolbarScrollRef.current;
+    if (!el || toolbarExpanded) return;
+
+    const checkOverflow = () => {
+      setToolbarOverflowing(el.scrollWidth > el.clientWidth + 1);
+    };
+
+    checkOverflow();
+    const observer = new ResizeObserver(checkOverflow);
+    observer.observe(el);
+    window.addEventListener('resize', checkOverflow);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [toolbarExpanded, viewMode, showFileTree, loading]);
 
   // Saving indicator
   const [saving, setSaving] = useState(false);
@@ -1058,23 +1079,6 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
             Documents
           </button>
 
-          {/* File Panel Toggle */}
-          <button
-            type="button"
-            data-testid="toggle-file-panel-btn"
-            onClick={() => setShowFileTree((prev) => !prev)}
-            className={`flex items-center text-xs font-semibold px-2.5 py-1 border transition-colors cursor-pointer ${
-              showFileTree
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-300'
-                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-            }`}
-            title={showFileTree ? 'Hide File Panel (Ctrl+B)' : 'Expand File Panel (Ctrl+B)'}
-            aria-label={showFileTree ? 'Hide File Panel' : 'Expand File Panel'}
-          >
-            <Folder className="w-3.5 h-3.5 mr-1.5 text-amber-500" />
-            <span className="hidden sm:inline">{showFileTree ? 'Hide Files' : 'Files'}</span>
-          </button>
-
           <div className="flex items-center space-x-2">
             <span className="text-xs font-semibold uppercase px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200">
               LaTeX
@@ -1168,12 +1172,12 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
             ) : (
               <>
                 <Save className={`w-3.5 h-3.5 mr-1.5 ${saving ? 'animate-spin' : ''}`} />
-                {saving ? 'Saving...' : activeDocId && dirtyDocs[activeDocId] ? 'Save *' : 'Saved'}
+                {saving ? 'Saving...' : activeDocId && dirtyDocs[activeDocId] ? 'Save *' : 'Save'}
               </>
             )}
           </button>
 
-          {/* Recompile Button */}
+          {/* Compile Button */}
           <button
             onClick={handleCompile}
             disabled={compiling}
@@ -1181,7 +1185,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
             title="Compile project (Ctrl+Enter)"
           >
             <Play className={`w-3.5 h-3.5 mr-1.5 fill-current ${compiling ? 'animate-spin' : ''}`} />
-            {compiling ? 'Compiling...' : 'Recompile'}
+            {compiling ? 'Compiling...' : 'Compile'}
           </button>
 
           {/* Download PDF Button */}
@@ -1714,166 +1718,192 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
               </div>
             </div>
 
-            {/* LaTeX Quick Insertion Toolbar */}
-            <div className="flex flex-col bg-slate-50 border-b border-slate-200 text-xs text-slate-700">
-              {/* Row 1: Text formatting, Sections, and Math */}
-              <div className="flex items-center space-x-1 px-3 py-1 border-b border-slate-200/70 overflow-x-auto">
+            {/* LaTeX Quick Insertion Toolbar (single line by default, expandable when needed) */}
+            <div
+              data-testid="latex-editor-toolbar"
+              className="flex items-start bg-slate-50 border-b border-slate-200 px-2 py-1 gap-1 text-[11px] leading-tight text-slate-700"
+            >
+              <div
+                ref={toolbarScrollRef}
+                className={`flex items-center gap-0.5 flex-1 min-w-0 ${
+                  toolbarExpanded ? 'flex-wrap gap-y-1' : 'flex-nowrap overflow-x-auto no-scrollbar'
+                }`}
+              >
                 {/* Text formatting */}
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\textbf{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 font-bold bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 font-bold bg-white cursor-pointer"
                   title="Bold (\textbf{})"
                 >
                   B
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\textit{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 italic bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 italic bg-white cursor-pointer"
                   title="Italic (\textit{})"
                 >
                   I
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\texttt{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 font-mono bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 font-mono bg-white cursor-pointer"
                   title="Monospace (\texttt{})"
                 >
                   Code
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\underline{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 underline bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 underline bg-white cursor-pointer"
                   title="Underline (\underline{})"
                 >
                   U
                 </button>
 
-                <div className="h-4 w-px bg-slate-300 mx-1" />
+                <div className="h-3.5 w-px bg-slate-300 mx-0.5 shrink-0" />
 
                 {/* Sections */}
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\section{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
-                  title="Section"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
+                  title="Section (\section{})"
                 >
-                  Section
+                  Sec
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\subsection{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
-                  title="Subsection"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
+                  title="Subsection (\subsection{})"
                 >
-                  SubSec
+                  Sub
                 </button>
 
-                <div className="h-4 w-px bg-slate-300 mx-1" />
+                <div className="h-3.5 w-px bg-slate-300 mx-0.5 shrink-0" />
 
                 {/* Math symbols & environments */}
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('$ ', ' $')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 font-mono bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 font-mono bg-white cursor-pointer"
                   title="Inline Math ($ ... $)"
                 >
                   $x$
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\[\n  ', '\n\\]')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 font-mono bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 font-mono bg-white cursor-pointer"
                   title="Display Math (\\[ ... \\])"
                 >
                   $$
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\begin{equation}\n  ', '\n\\end{equation}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
                   title="Equation environment"
                 >
                   Eq
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\frac{', '}{}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white font-serif"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white font-serif cursor-pointer"
                   title="Fraction (\\frac{}{})"
                 >
                   a/b
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsGreekModalOpen(true)}
-                  className="flex items-center space-x-1 px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
+                  className="shrink-0 whitespace-nowrap flex items-center gap-0.5 px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
                   title="Greek Symbols Palette"
                 >
-                  <Sigma className="w-3.5 h-3.5 text-indigo-600" />
+                  <Sigma className="w-3 h-3 text-indigo-600" />
                   <span>Greek</span>
                 </button>
-              </div>
 
-              {/* Row 2: Lists, Environments & Sync */}
-              <div className="flex items-center space-x-1 px-3 py-1 overflow-x-auto">
+                <div className="h-3.5 w-px bg-slate-300 mx-0.5 shrink-0" />
+
                 {/* Lists and Tables */}
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\begin{itemize}\n  \\item ', '\n\\end{itemize}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
-                  title="Bullet List"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
+                  title="Bullet List (itemize)"
                 >
-                  Itemize
+                  Item
                 </button>
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\begin{enumerate}\n  \\item ', '\n\\end{enumerate}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
-                  title="Numbered List"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
+                  title="Numbered List (enumerate)"
                 >
                   Enum
                 </button>
 
-                <div className="h-4 w-px bg-slate-300 mx-1" />
+                <div className="h-3.5 w-px bg-slate-300 mx-0.5 shrink-0" />
 
                 <button
+                  type="button"
                   onClick={() =>
                     insertTextAtCursor(
                       '\\begin{table}[htbp]\n\\centering\n\\begin{tabular}{|c|c|}\n\\hline\nCol 1 & Col 2 \\\\\n\\hline\nData 1 & Data 2 \\\\\n\\hline\n\\end{tabular}\n\\caption{Table Caption}\n\\label{tab:sample}\n\\end{table}\n'
                     )
                   }
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
                   title="Table Template"
                 >
                   Table
                 </button>
                 <button
+                  type="button"
                   onClick={() =>
                     insertTextAtCursor(
                       '\\begin{figure}[htbp]\n\\centering\n% \\includegraphics[width=0.8\\linewidth]{filename}\n\\caption{Figure Caption}\n\\label{fig:sample}\n\\end{figure}\n'
                     )
                   }
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
                   title="Figure Template"
                 >
-                  Figure
+                  Fig
                 </button>
 
-                <div className="h-4 w-px bg-slate-300 mx-1" />
+                <div className="h-3.5 w-px bg-slate-300 mx-0.5 shrink-0" />
 
                 <button
+                  type="button"
                   onClick={() => insertTextAtCursor('\\cite{', '}')}
-                  className="px-2 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white"
+                  className="shrink-0 whitespace-nowrap px-1.5 py-0.5 hover:bg-slate-200 border border-slate-300 bg-white cursor-pointer"
                   title="Citation (\\cite{})"
                 >
                   Cite
                 </button>
-
-                <div className="h-4 w-px bg-slate-300 mx-1" />
-
-                {/* Overleaf-style SyncTeX Quick Action (Left -> Right) */}
-                <button
-                  onClick={handleSyncSourceToPdf}
-                  disabled={isSyncing}
-                  data-testid="editor-sync-to-pdf-btn"
-                  className="flex items-center space-x-1 px-2 py-0.5 hover:bg-indigo-50 border border-indigo-200 text-indigo-700 bg-white font-semibold text-xs shadow-xs transition-colors"
-                  title={`Sync to PDF (from Line ${editorCursorLine}) [Ctrl+Alt+Right]`}
-                >
-                  <span>Sync to PDF</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-indigo-600" />
-                </button>
               </div>
+
+              {(toolbarOverflowing || toolbarExpanded) && (
+                <button
+                  type="button"
+                  data-testid="toggle-latex-toolbar-expand-btn"
+                  onClick={() => setToolbarExpanded((prev) => !prev)}
+                  className="shrink-0 p-0.5 hover:bg-slate-200 border border-slate-300 bg-white text-slate-600 hover:text-slate-900 cursor-pointer"
+                  title={toolbarExpanded ? 'Collapse toolbar to one line' : 'Expand toolbar to show all buttons'}
+                  aria-label={toolbarExpanded ? 'Collapse toolbar' : 'Expand toolbar'}
+                  aria-expanded={toolbarExpanded}
+                >
+                  {toolbarExpanded ? (
+                    <ChevronDown className="w-3.5 h-3.5 rotate-180 transition-transform" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 transition-transform" />
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Code Textarea with line numbers */}
@@ -2062,6 +2092,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                     onPdfClick={(pt) => setSelectedPdfPoint(pt)}
                     onPdfDoubleClick={(pt) => handleSyncPdfToSource(pt)}
                     onSyncToSource={() => handleSyncPdfToSource()}
+                    onClearSelectedPoint={() => setSelectedPdfPoint(null)}
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center p-8 text-center max-w-md">
@@ -2083,7 +2114,7 @@ export const LatexDocumentEditor: React.FC<LatexDocumentEditorProps> = ({
                       <div className="text-slate-500">
                         <FileCode className="w-12 h-12 text-slate-400 mx-auto mb-3" />
                         <h3 className="text-sm font-semibold text-slate-700 mb-1">No PDF Compiled Yet</h3>
-                        <p className="text-xs text-slate-500 mb-4">Click "Recompile" above to build your LaTeX document into PDF.</p>
+                        <p className="text-xs text-slate-500 mb-4">Click "Compile" above to build your LaTeX document into PDF.</p>
                         <button
                           onClick={handleCompile}
                           className="px-4 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.js?url';
 import { SynctexPdfLocation } from '../../../types';
-import { ZoomIn, ZoomOut, Maximize2, Crosshair, ArrowLeft, RefreshCw, Check } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, Crosshair, RefreshCw, Check, X } from 'lucide-react';
 
 // Configure PDF.js worker
 if (typeof window !== 'undefined') {
@@ -23,6 +23,7 @@ interface LatexPdfViewerProps {
   onPdfClick?: (point: PdfClickPoint) => void;
   onPdfDoubleClick?: (point: PdfClickPoint) => void;
   onSyncToSource?: () => void;
+  onClearSelectedPoint?: () => void;
   selectedPoint?: PdfClickPoint | null;
 }
 
@@ -38,6 +39,7 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
   onPdfClick,
   onPdfDoubleClick,
   onSyncToSource,
+  onClearSelectedPoint,
   selectedPoint,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -235,17 +237,19 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
           </span>
         </div>
 
-        {/* Right: Sync action & Zoom buttons */}
+        {/* Right: Zoom buttons */}
         <div className="flex items-center space-x-1.5">
-          {onSyncToSource && selectedPoint && (
+          {selectedPoint && onClearSelectedPoint && (
             <button
-              onClick={onSyncToSource}
-              data-testid="pdf-toolbar-sync-to-source-btn"
-              className="flex items-center space-x-1 px-2.5 py-1 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded shadow-sm transition-colors mr-2 animate-pulse"
-              title="Jump cursor to corresponding LaTeX source code"
+              type="button"
+              onClick={onClearSelectedPoint}
+              data-testid="pdf-toolbar-clear-point-btn"
+              className="flex items-center space-x-1 px-2 py-1 text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-slate-200 border border-slate-300 bg-white rounded transition-colors cursor-pointer mr-1"
+              title="Clear selected point"
+              aria-label="Clear selected point"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Jump to Source</span>
+              <X className="w-3.5 h-3.5" />
+              <span>Clear</span>
             </button>
           )}
 
@@ -342,8 +346,24 @@ export const LatexPdfViewer: React.FC<LatexPdfViewerProps> = ({
                       <div className="relative flex items-center justify-center">
                         <span className="absolute w-5 h-5 rounded-full bg-indigo-500/30 animate-ping" />
                         <span className="w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-white shadow-md flex items-center justify-center" />
-                        <span className="absolute left-4 px-1.5 py-0.5 text-[12px] font-bold bg-slate-900/90 text-white rounded whitespace-nowrap shadow-sm pointer-events-none">
-                          PDF ({Math.round(selectedPoint.x)}, {Math.round(selectedPoint.y)})
+                        <span className="absolute left-4 flex items-center gap-1 px-1.5 py-0.5 text-[12px] font-bold bg-slate-900/90 text-white rounded whitespace-nowrap shadow-sm pointer-events-auto">
+                          <span>PDF ({Math.round(selectedPoint.x)}, {Math.round(selectedPoint.y)})</span>
+                          {onClearSelectedPoint && (
+                            <button
+                              type="button"
+                              data-testid="pdf-marker-clear-point-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onClearSelectedPoint();
+                              }}
+                              onDoubleClick={(e) => e.stopPropagation()}
+                              className="p-0.5 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition-colors cursor-pointer"
+                              title="Remove point"
+                              aria-label="Remove point"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
                         </span>
                       </div>
                     </div>

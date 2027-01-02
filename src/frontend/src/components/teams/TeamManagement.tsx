@@ -452,7 +452,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <Layers className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
-            Team Formations & Squads
+            Team
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-3xl">
             {isPersonalActiveOrg

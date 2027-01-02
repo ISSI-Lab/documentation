@@ -324,6 +324,7 @@ export async function initDatabase(): Promise<void> {
           last_edited_by VARCHAR(64) NULL,
           tags JSON,
           elements_data JSON NOT NULL,
+          unmapped_sections JSON NULL,
           compiled_markdown LONGTEXT NOT NULL,
           created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
           updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -422,6 +423,7 @@ export async function initDatabase(): Promise<void> {
       await ensureColumnExists(conn, 'documents', 'version_tag', 'VARCHAR(100) NULL');
       await ensureColumnExists(conn, 'documents', 'current_version_id', 'VARCHAR(64) NULL');
       await ensureColumnExists(conn, 'documents', 'rev', 'INT NOT NULL DEFAULT 1');
+      await ensureColumnExists(conn, 'documents', 'unmapped_sections', 'JSON NULL');
 
       // ==============================================================================
       // Multi-Format Document Extensions: MS Word (.docx), PDF, and Version Snapshots

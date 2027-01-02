@@ -39,6 +39,8 @@ import {
   PdfWorkspaceResponse,
   DocumentVersionSnapshot,
   WorkspaceMoveCopyPayload,
+  TemplateImportParseResult,
+  DocumentImportPreviewResult,
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -1332,6 +1334,24 @@ export const api = {
     return `${API_BASE}/documents/${encodeURIComponent(documentId)}/word/download${qs}`;
   },
 
+  async createPdfDocument(payload: {
+    title: string;
+    organization_id?: string | null;
+    project_id?: string | null;
+    document_type?: 'personal' | 'project_shared';
+    author?: string;
+    tags?: string[];
+    page_size?: 'letter' | 'a4' | 'legal';
+    orientation?: 'portrait' | 'landscape';
+    page_count?: number;
+    background?: 'blank' | 'lined' | 'grid';
+  }): Promise<Document> {
+    return request<Document>('/documents/pdf', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   async getPdfDocument(documentId: string): Promise<PdfWorkspaceResponse> {
     return request<PdfWorkspaceResponse>(`/documents/${encodeURIComponent(documentId)}/pdf`);
   },
@@ -1370,6 +1390,55 @@ export const api = {
     if (token) params.set('token', token);
     const qs = params.toString();
     return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pdf/raw${qs ? `?${qs}` : ''}`;
+  },
+
+  async mergePdfDocument(
+    documentId: string,
+    file: File
+  ): Promise<{
+    added_pages: number;
+    original_page_count: number;
+    page_count: number;
+    annotations: PdfAnnotationsState;
+    rev: number;
+  }> {
+    const token = getStoredToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/documents/${encodeURIComponent(documentId)}/pdf/merge`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Failed to merge PDF');
+    }
+    return data;
+  },
+
+  getPdfExtractUrl(documentId: string, pages: string): string {
+    const params = new URLSearchParams({ pages });
+    const token = getStoredToken();
+    if (token) params.set('token', token);
+    return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pdf/extract?${params.toString()}`;
+  },
+
+  async downloadProtectedPdf(documentId: string, password: string): Promise<Blob> {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/documents/${encodeURIComponent(documentId)}/pdf/protect`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ password }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.error || 'Failed to password-protect PDF');
+    }
+    return res.blob();
   },
 
   async createMarkdownFile(payload: {
@@ -1453,6 +1522,96 @@ export const api = {
         method: 'POST',
       }
     );
+  },
+
+  async parseTemplateImport(payload: {
+    file?: File;
+    content?: string;
+    filename?: string;
+  }): Promise<TemplateImportParseResult> {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    if (payload.file) {
+      const formData = new FormData();
+      formData.append('file', payload.file);
+      const res = await fetch(`${API_BASE}/templates/parse-import`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    return request<TemplateImportParseResult>('/templates/parse-import', {
+      method: 'POST',
+      body: JSON.stringify({
+        content: payload.content || '',
+        filename: payload.filename || 'template.template.md',
+      }),
+    });
+  },
+
+  async exportTemplate(templateId: string, format: 'md' | 'json' | 'blank_form' = 'md'): Promise<void> {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(
+      `${API_BASE}/templates/${encodeURIComponent(templateId)}/export?format=${encodeURIComponent(format)}`,
+      { headers }
+    );
+    if (!res.ok) {
+      throw new Error(`Failed to export template (${res.status})`);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    const match = cd.match(/filename="?([^"]+)"?/);
+    const filename = match ? match[1] : `template.${format === 'json' ? 'json' : 'md'}`;
+
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async previewDocumentMarkdownImport(payload: {
+    file?: File;
+    content?: string;
+    template_id?: string;
+  }): Promise<DocumentImportPreviewResult> {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    if (payload.file) {
+      const formData = new FormData();
+      formData.append('file', payload.file);
+      if (payload.template_id) formData.append('template_id', payload.template_id);
+      const res = await fetch(`${API_BASE}/documents/import-preview`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    return request<DocumentImportPreviewResult>('/documents/import-preview', {
+      method: 'POST',
+      body: JSON.stringify({
+        content: payload.content || '',
+        template_id: payload.template_id || undefined,
+      }),
+    });
   },
 };
 
